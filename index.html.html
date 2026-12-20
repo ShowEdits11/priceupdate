@@ -1,0 +1,1205 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gaming Pasal | Inventory Manager</title>
+<style>
+:root{
+ --bg:#090e19;--panel:rgba(255,255,255,.065);
+ --border:rgba(255,255,255,.12);--text:#f5f6fa;
+ --muted:#929bad;--orange:#ff5e34;
+ --green:#35d99a;--red:#ff657a;
+}
+*{box-sizing:border-box}
+body{
+ margin:0;background:
+ radial-gradient(at 10% 0%,#48243a,transparent 40%),
+ radial-gradient(at 90% 20%,#153b54,transparent 42%),var(--bg);
+ color:var(--text);font-family:Arial,sans-serif;min-height:100vh
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+.wrap{max-width:1450px;margin:auto;padding:22px}
+.glass{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:17px;padding:19px;backdrop-filter:blur(18px);
+ box-shadow:0 12px 35px #0002
+}
+header{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px;flex-wrap:wrap}
+.logo{font-size:24px;font-weight:900;letter-spacing:-1px}
+.logo span{color:var(--orange)}
+.muted{color:var(--muted);font-size:12px;line-height:1.6}
+h2{font-size:18px;margin:0 0 15px}
+h3{font-size:14px;margin:0 0 12px}
+.nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+button{
+ border:1px solid var(--border);background:#ffffff0d;
+ color:white;padding:10px 13px;border-radius:9px
+}
+button.primary,.nav button.active{background:var(--orange);border-color:var(--orange)}
+button.danger{color:var(--red)}
+button:disabled{opacity:.5}
+.page{display:none}
+.page.active{display:block}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.stat{padding:17px;border:1px solid var(--border);border-radius:13px;background:#ffffff08}
+.stat strong{font-size:25px;display:block;margin-bottom:5px}
+.stat small{color:var(--muted)}
+input,select,textarea{
+ width:100%;padding:11px;border-radius:9px;border:1px solid var(--border);
+ background:#0d1422;color:white;margin-top:6px;outline:none
+}
+select option{background:#101827}
+label{display:block;color:var(--muted);font-size:12px;margin-bottom:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>*{flex:1}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tablebox{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px}
+th,td{padding:13px 10px;border-bottom:1px solid var(--border);text-align:left}
+th{color:var(--muted)}
+.badge{padding:5px 8px;border-radius:20px;background:#ffffff12;font-size:10px;white-space:nowrap}
+.green{color:var(--green)}.red{color:var(--red)}.orange{color:var(--orange)}
+.empty{text-align:center;padding:25px;color:var(--muted)}
+.alert{padding:13px;border:1px solid var(--border);border-radius:12px;margin:10px 0}
+.alert.unread{border-left:3px solid var(--orange)}
+.alert.read{opacity:.65}
+.modal{position:fixed;inset:0;background:#000b;z-index:20;display:none;align-items:center;justify-content:center;padding:15px}
+.modal.show{display:flex}
+.modalbox{width:100%;max-width:520px;max-height:90vh;overflow:auto}
+.close{float:right}
+#toast{display:none;position:fixed;bottom:20px;right:20px;background:#202c3c;border:1px solid var(--border);border-radius:12px;padding:14px;z-index:50;font-size:13px}
+footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
+@media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
+@media(max-width:500px){.wrap{padding:12px}.glass{padding:13px}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{white-space:nowrap}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+ <div>
+  <div class="logo">GAMING <span>PASAL</span></div>
+  <div class="muted">Games & Gift Cards · Inventory · Supplier Price Manager</div>
+ </div>
+ <span class="badge green">● Local Database Active</span>
+</header>
+
+<div class="nav">
+ <button class="active" onclick="page('dashboard',this)">Dashboard</button>
+ <button onclick="page('games',this)">🎮 Games</button>
+ <button onclick="page('giftcards',this)">🎁 Gift Cards</button>
+ <button onclick="page('updates',this)">Price Updates</button>
+ <button onclick="page('notifications',this)">Notifications <span id="navCount">0</span></button>
+ <button onclick="page('history',this)">Price History</button>
+ <button onclick="page('settings',this)">Settings</button>
+ <button onclick="page('apiimport',this)">⬇ API Import</button>
+</div>
+
+<!-- DASHBOARD -->
+<section class="page active" id="dashboard">
+ <div class="grid">
+  <div class="stat"><strong id="totalGames">0</strong><small>Games Products</small></div>
+  <div class="stat"><strong id="totalCards">0</strong><small>Gift Card Products</small></div>
+  <div class="stat"><strong id="unread" class="orange">0</strong><small>Unread Notifications</small></div>
+  <div class="stat"><strong id="totalChanges">0</strong><small>Price Changes</small></div>
+ </div>
+ <div class="two" style="margin-top:17px">
+  <div class="glass">
+   <h2>🎮 Games</h2>
+   <p class="muted">Manage game top-ups, game credits and in-game products separately.</p>
+   <button class="primary" onclick="page('games')">Manage Games</button>
+  </div>
+  <div class="glass">
+   <h2>🎁 Gift Cards</h2>
+   <p class="muted">Manage gift cards, subscriptions and digital codes.</p>
+   <button class="primary" onclick="page('giftcards')">Manage Gift Cards</button>
+  </div>
+ </div>
+ <div class="glass" style="margin-top:17px">
+  <h2>Latest Price Changes</h2>
+  <div id="recentHistory" class="empty">No price changes yet.</div>
+ </div>
+</section>
+
+<!-- GAMES -->
+<section class="page" id="games">
+ <div class="glass">
+  <div class="row">
+   <div>
+    <h2>🎮 Games & Top-ups</h2>
+    <p class="muted">Complete games product inventory. All products are displayed.</p>
+   </div>
+   <button class="primary" onclick="openProduct('game')">+ Add Game Product</button>
+  </div>
+  <div class="grid">
+   <label>Search Game Product
+    <input id="gameSearch" placeholder="Search games..." oninput="renderAll()">
+   </label>
+   <label>Category
+    <select id="gameCategory" onchange="renderAll()"><option value="">All Categories</option></select>
+   </label>
+   <label>Stock Status
+    <select id="gameStatus" onchange="renderAll()">
+     <option value="">All Status</option><option>Active</option>
+     <option>Out of Stock</option><option>Inactive</option>
+    </select>
+   </label>
+   <label>Sort
+    <select id="gameSort" onchange="renderAll()">
+     <option value="name">Name A-Z</option>
+     <option value="new">Newest First</option>
+     <option value="price">Selling Price</option>
+    </select>
+   </label>
+  </div>
+  <div class="actions">
+   <button onclick="selectCategory('game')">Select All Visible</button>
+   <button onclick="clearSelection('game')">Clear Selection</button>
+   <button class="danger" onclick="deleteSelected('game')">Delete Selected</button>
+   <button onclick="bulkPrice('game')">Bulk Price Update</button>
+  </div>
+  <div class="muted" id="gameCount"></div>
+  <div class="tablebox">
+   <table>
+    <thead><tr>
+     <th><input type="checkbox" onchange="master('game',this.checked)"></th>
+     <th>Game / Product</th><th>Category</th><th>Supplier Price</th>
+     <th>Selling Price</th><th>Status</th><th>Last Updated</th><th>Action</th>
+    </tr></thead>
+    <tbody id="gameRows"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- GIFT CARDS -->
+<section class="page" id="giftcards">
+ <div class="glass">
+  <div class="row">
+   <div>
+    <h2>🎁 Gift Card Inventory</h2>
+    <p class="muted">Complete gift card product inventory. All products are displayed.</p>
+   </div>
+   <button class="primary" onclick="openProduct('giftcard')">+ Add Gift Card</button>
+  </div>
+  <div class="grid">
+   <label>Search Gift Card
+    <input id="cardSearch" placeholder="Search gift cards..." oninput="renderAll()">
+   </label>
+   <label>Category
+    <select id="cardCategory" onchange="renderAll()"><option value="">All Categories</option></select>
+   </label>
+   <label>Stock Status
+    <select id="cardStatus" onchange="renderAll()">
+     <option value="">All Status</option><option>Active</option>
+     <option>Out of Stock</option><option>Inactive</option>
+    </select>
+   </label>
+   <label>Sort
+    <select id="cardSort" onchange="renderAll()">
+     <option value="name">Name A-Z</option>
+     <option value="new">Newest First</option>
+     <option value="price">Selling Price</option>
+    </select>
+   </label>
+  </div>
+  <div class="actions">
+   <button onclick="selectCategory('giftcard')">Select All Visible</button>
+   <button onclick="clearSelection('giftcard')">Clear Selection</button>
+   <button class="danger" onclick="deleteSelected('giftcard')">Delete Selected</button>
+   <button onclick="bulkPrice('giftcard')">Bulk Price Update</button>
+  </div>
+  <div class="muted" id="cardCount"></div>
+  <div class="tablebox">
+   <table>
+    <thead><tr>
+     <th><input type="checkbox" onchange="master('giftcard',this.checked)"></th>
+     <th>Gift Card Product</th><th>Category</th><th>Supplier Price</th>
+     <th>Selling Price</th><th>Status</th><th>Last Updated</th><th>Action</th>
+    </tr></thead>
+    <tbody id="cardRows"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- PRICE UPDATE -->
+<section class="page" id="updates">
+ <div class="glass">
+  <h2>Manual Price Update</h2>
+  <p class="muted">Choose Games or Gift Cards, select a product and confirm the new price.</p>
+  <div class="two">
+   <label>Product Section
+    <select id="updateType" onchange="updateProductOptions()">
+     <option value="game">Games</option>
+     <option value="giftcard">Gift Cards</option>
+    </select>
+   </label>
+   <label>Product
+    <select id="updateId" onchange="loadCurrentPrice()"></select>
+   </label>
+  </div>
+  <div class="two">
+   <div class="stat"><small>Current Supplier Price</small><strong id="oldSupplier">-</strong></div>
+   <div class="stat"><small>Current Selling Price</small><strong id="oldSelling">-</strong></div>
+  </div>
+  <div class="two" style="margin-top:15px">
+   <label>New Supplier Price
+    <input id="newSupplier" type="number" step=".01" min="0">
+   </label>
+   <label>New Selling Price
+    <input id="newSelling" type="number" step=".01" min="0">
+   </label>
+  </div>
+  <label>Currency
+   <select id="updateCurrency"><option>USD</option><option>NPR</option><option>INR</option><option>EUR</option><option>GBP</option></select>
+  </label>
+  <label>Reason / Note
+   <input id="updateNote" placeholder="Supplier price changed...">
+  </label>
+  <button class="primary" onclick="confirmPrice()">Confirm Price Update & Notify</button>
+ </div>
+</section>
+
+<!-- NOTIFICATIONS -->
+<section class="page" id="notifications">
+ <div class="glass">
+  <h2>Notifications</h2>
+  <p class="muted">Each confirmed price change creates a new alert. Read alerts remain in history.</p>
+  <div class="actions">
+   <button onclick="alertFilter='all';renderAll()">All</button>
+   <button onclick="alertFilter='unread';renderAll()">Unread</button>
+   <button onclick="alertFilter='read';renderAll()">Read</button>
+   <button onclick="markAll()">Mark All Read</button>
+   <button onclick="enableNotifications()">Enable Browser Alerts</button>
+  </div>
+  <div id="alerts"></div>
+ </div>
+</section>
+
+<!-- HISTORY -->
+<section class="page" id="history">
+ <div class="glass">
+  <h2>Price History</h2>
+  <input id="historySearch" placeholder="Search product..." oninput="renderAll()">
+  <div class="tablebox">
+   <table>
+    <thead><tr>
+     <th>Section</th><th>Product</th><th>Type</th><th>Old Price</th>
+     <th>New Price</th><th>Change</th><th>Date & Time</th>
+    </tr></thead>
+    <tbody id="historyRows"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<!-- SETTINGS -->
+<section class="page" id="settings">
+ <div class="glass">
+  <h2>Database Settings</h2>
+  <p class="muted">Local browser storage. Export backups regularly.</p>
+  <div class="actions">
+   <button onclick="exportData()">Export All Data</button>
+   <button onclick="document.getElementById('importFile').click()">Import Backup</button>
+   <input id="importFile" type="file" accept=".json" hidden onchange="importData(event)">
+   <button class="danger" onclick="resetDB()">Reset Everything</button>
+  </div>
+ </div>
+
+ <div class="glass" style="margin-top:16px">
+  <h2>📊 Google Sheets Price Monitor</h2>
+  <p class="muted">Connect a Google Sheet containing product supplier prices. The dashboard checks it every 15 minutes and creates notifications whenever a matched price changes.</p>
+  <label>Google Apps Script Web App URL
+   <input id="sheetEndpoint" type="url" placeholder="https://script.google.com/macros/s/...../exec">
+  </label>
+  <div class="two">
+   <label>Check interval
+    <select id="sheetInterval"><option value="15" selected>Every 15 minutes</option><option value="5">Every 5 minutes</option><option value="30">Every 30 minutes</option><option value="60">Every 60 minutes</option></select>
+   </label>
+   <label>Price column name
+    <input id="sheetPriceField" value="supplierPrice" placeholder="supplierPrice">
+   </label>
+  </div>
+  <div class="actions">
+   <button class="primary" onclick="saveSheetSettings()">Save Google Sheet Settings</button>
+   <button onclick="checkGoogleSheet(true)">Check Sheet Now</button>
+   <button onclick="toggleSheetMonitor()" id="sheetMonitorButton">Start Monitoring</button>
+   <button onclick="enableNotifications()">Enable Browser Alerts</button>
+  </div>
+  <div class="alert" id="sheetStatus">Google Sheet is not connected yet.</div>
+  <p class="muted">Required sheet headers: <b>type, apiId, name, category, supplierPrice, currency</b>. Type must be <b>game</b> or <b>giftcard</b>. Match by apiId first, then exact product name. Only supplier prices are updated automatically; selling prices remain unchanged.</p>
+  <p class="muted">The dashboard must remain open for browser checks and browser notifications. See the accompanying Apps Script file for setup.</p>
+ </div>
+</section>
+
+
+<section class="page" id="apiimport">
+ <div class="glass">
+  <h2>⬇ G2Bulk API · Automatic Product Import</h2>
+  <p class="muted">Import every available game denomination and gift-card product with its current supplier price. Existing products are matched by API ID and updated without overwriting your manually configured selling price.</p>
+  <div class="grid">
+   <div class="stat"><strong id="apiGameCount">0</strong><small>Games imported from API</small></div>
+   <div class="stat"><strong id="apiCardCount">0</strong><small>Gift cards imported from API</small></div>
+   <div class="stat"><strong id="apiNewCount">0</strong><small>New products this sync</small></div>
+   <div class="stat"><strong id="apiUpdatedCount">0</strong><small>Products updated this sync</small></div>
+  </div>
+  <div class="two" style="margin-top:16px">
+   <label>Import Section
+    <select id="apiImportType"><option value="all">Games + Gift Cards</option><option value="game">Games only</option><option value="giftcard">Gift Cards only</option></select>
+   </label>
+   <label>Initial Selling Price Markup (%)
+    <input id="apiMarkup" type="number" min="0" max="1000" step="0.1" value="0">
+   </label>
+  </div>
+  <p class="muted">API prices are imported in USD. Markup is applied only when a product is first created. Later syncs update supplier prices but preserve your selling prices.</p>
+  <div class="actions">
+   <button class="primary" id="apiImportButton" onclick="importG2BulkCatalog()">Fetch API & Import Products</button>
+   <button onclick="previewG2BulkCatalog()">Preview API Catalogue</button>
+   <button onclick="page('games')">View Games</button>
+   <button onclick="page('giftcards')">View Gift Cards</button>
+  </div>
+  \1
+   <div class="alert" style="border-left:3px solid var(--green)">
+    <strong>New product discovery is enabled.</strong>
+    <div class="muted">When a product appears in the G2Bulk catalogue, its API name is saved into the correct Games or Gift Cards section and a notification is created. Existing selling prices are preserved. Google Sheets is optional for this feature.</div>
+   </div>
+  <div class="glass" style="margin-top:16px;background:#ffffff05">
+   <h3>Search Live API Products</h3>
+   <p class="muted">Search by product name, game name, denomination or gift-card title. Matching live products are imported into the correct Games or Gift Cards section.</p>
+   <div class="two">
+    <label>Search product name<input id="apiProductSearch" placeholder="Example: PUBG, 60 UC, Steam, Google Play"></label>
+    <label>Search section<select id="apiProductSearchType"><option value="all">Games + Gift Cards</option><option value="game">Games only</option><option value="giftcard">Gift Cards only</option></select></label>
+   </div>
+   <div class="actions"><button class="primary" id="apiSearchButton" onclick="searchG2BulkProducts()">Search API Products & Import Matches</button><button onclick="clearApiSearch()">Clear Results</button></div>
+   <div class="alert" id="apiSearchStatus">No search performed yet.</div>
+   <div class="tablebox"><table style="min-width:650px"><thead><tr><th>Section</th><th>Product Name</th><th>Category / Game</th><th>API Price</th><th>API ID</th></tr></thead><tbody id="apiSearchRows"><tr><td colspan="5" class="empty">Search the live API catalogue to show matching products.</td></tr></tbody></table></div>
+  </div>
+  <h3 style="margin-top:18px">Last Import Summary</h3>
+  <pre id="apiImportLog" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1422;border:1px solid var(--border);border-radius:10px;padding:12px;color:#cbd5e1;font-size:12px;max-height:260px;overflow:auto">No import run yet.</pre>
+ </div>
+ <div class="glass" style="margin-top:16px">
+  <h2>API Server Name Responder</h2>
+  <p class="muted">Search by game name (for example Genshin Impact or Mobile Legends) or enter its API code (for example genshin or mlbb). The responder resolves the game name to its API code automatically.</p>
+  <label>Search Game Name / API Code<input id="serverGameCode" list="g2GameNameOptions" placeholder="Search PUBG Mobile, Genshin, MLBB..." autocomplete="off"><datalist id="g2GameNameOptions"></datalist></label>
+  <div class="actions"><button onclick="loadG2GameNames()">Load / Refresh Game Names</button><button class="primary" onclick="getG2BulkServers()">Get Server List</button><button onclick="copyG2BulkServers()">Copy Server Names</button></div>
+  <div class="alert" id="serverApiStatus">Enter a game code to request its server list.</div>
+  <textarea id="serverApiNames" rows="8" readonly placeholder="Server names will appear here, one per line."></textarea>
+ </div>
+ <div class="glass" style="margin-top:16px">
+  <h2>G2Bulk API Endpoints</h2>
+  <p class="muted">Public catalogue endpoints used by the importer. No API key is required for these catalogue reads.</p>
+  <div class="tablebox"><table style="min-width:500px"><thead><tr><th>Purpose</th><th>Endpoint</th></tr></thead><tbody>
+   <tr><td>Game list</td><td>GET /v1/games</td></tr>
+   <tr><td>Game denominations and prices</td><td>GET /v1/games/{code}/catalogue</td></tr>
+   <tr><td>Gift-card categories</td><td>GET /v1/category</td></tr>
+   <tr><td>Products in a category</td><td>GET /v1/category/{id}</td></tr>
+   <tr><td>All gift-card products and prices</td><td>GET /v1/products</td></tr>
+   <tr><td>Single gift-card product</td><td>GET /v1/products/{id}</td></tr>
+   <tr><td>Required game fields</td><td>POST /v1/games/fields</td></tr>
+   <tr><td>Player validation</td><td>POST /v1/games/checkPlayerId</td></tr>
+   <tr><td>Game servers</td><td>POST /v1/games/servers</td></tr>
+  </tbody></table></div>
+  <p class="muted">Note: the current G2Bulk documentation uses <b>/fields</b> and <b>/checkPlayerId</b> (not the older /field and /checkPlayer paths). The importer uses the current documented catalogue endpoints.</p>
+ </div>
+</section>
+
+<footer>GAMING PASAL · YOUR GAMING COMPANION</footer>
+</div>
+
+<!-- PRODUCT MODAL -->
+<div class="modal" id="modal">
+ <div class="glass modalbox">
+  <button class="close" onclick="closeModal()">✕</button>
+  <h2 id="modalTitle">Add Product</h2>
+  <input id="editId" type="hidden">
+  <input id="editType" type="hidden">
+  <label>Product Name<input id="pName" placeholder="Product name"></label>
+  <label>Category<input id="pCategory" placeholder="Product category"></label>
+  <div class="two">
+   <label>Supplier Price<input id="pSupplier" type="number" min="0" step=".01" value="0"></label>
+   <label>Selling Price<input id="pSelling" type="number" min="0" step=".01" value="0"></label>
+  </div>
+  <label>Currency
+   <select id="pCurrency"><option>USD</option><option>NPR</option><option>INR</option><option>EUR</option><option>GBP</option></select>
+  </label>
+  <label>Status
+   <select id="pStatus"><option>Active</option><option>Out of Stock</option><option>Inactive</option></select>
+  </label>
+  <div class="actions">
+   <button class="primary" onclick="saveProduct()">Save Product</button>
+   <button onclick="closeModal()">Cancel</button>
+  </div>
+ </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const KEY="gaming_pasal_inventory_v2";
+let db={products:[],history:[],alerts:[]};
+let selected={game:new Set(),giftcard:new Set()};
+let alertFilter="all";
+let priceMonitorTimer=null;
+let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
+let sheetSettings={url:"https://script.google.com/macros/s/AKfycbxbTzgMnqMV0_Xk3NrRNo_B8M7gNmOZGISgmSW_uMIlQczspWZuQqi7WkwW0YkHKDYkVg/exec",interval:15,priceField:"supplierPrice"};
+let sheetMonitorTimer=null;
+let sheetCheckBusy=false;
+const $=id=>document.getElementById(id);
+
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
+function now(){return new Date().toISOString()}
+function date(v){
+ const d=new Date(v);
+ if(Number.isNaN(d.getTime()))return "Unknown date";
+ return new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Kathmandu",dateStyle:"medium",timeStyle:"short"}).format(d)+" NPT";
+}
+function cash(v,c){return new Intl.NumberFormat("en-US",{style:"currency",currency:c||"USD"}).format(v||0)}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function toast(v){$("toast").textContent=v;$("toast").style.display="block";clearTimeout(window.tt);window.tt=setTimeout(()=>$("toast").style.display="none",3000)}
+
+function load(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+  if(saved&&typeof saved==="object"){
+   db={
+    products:Array.isArray(saved.products)?saved.products:[],
+    history:Array.isArray(saved.history)?saved.history:[],
+    alerts:Array.isArray(saved.alerts)?saved.alerts:[]
+   };
+  }
+ }catch(e){console.warn("Could not load saved inventory:",e)}
+ try{
+  const savedSheet=JSON.parse(localStorage.getItem(KEY+"_sheet")||"{}");
+  sheetSettings={...sheetSettings,...(savedSheet&&typeof savedSheet==="object"?savedSheet:{})};
+ }catch(e){console.warn("Could not load Sheet settings:",e)}
+ db.products=db.products.filter(Boolean).map(p=>({
+  ...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",
+  name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),
+  supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,
+  currency:p.currency||"USD",status:p.status||"Active",
+  created:p.created||now(),updated:p.updated||now()
+ }));
+ db.history=db.history.filter(Boolean);
+ db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));
+}
+function save(){
+ try{localStorage.setItem(KEY,JSON.stringify(db));}
+ catch(e){toast("Could not save data: "+e.message);return;}
+ renderAll();
+}
+
+function page(id,btn){
+ const target=$(id);
+ if(!target){toast("Page not found: "+id);return;}
+ document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
+ target.classList.add("active");
+ document.querySelectorAll(".nav button").forEach(x=>{
+  x.classList.toggle("active",x.getAttribute("onclick")?.includes("'"+id+"'")||x.getAttribute("onclick")?.includes('"'+id+'"'));
+ });
+ if(btn)btn.classList.add("active");
+ renderAll();
+}
+
+// Product management
+function openProduct(type,pid){
+ const p=db.products.find(x=>x.id===pid);
+ $("editType").value=type;
+ $("editId").value=p?.id||"";
+ $("modalTitle").textContent=p?"Edit Product":type==="game"?"Add Game Product":"Add Gift Card";
+ $("pName").value=p?.name||"";
+ $("pCategory").value=p?.category||"";
+ $("pSupplier").value=p?.supplier??0;
+ $("pSelling").value=p?.selling??0;
+ $("pCurrency").value=p?.currency||"USD";
+ $("pStatus").value=p?.status||"Active";
+ $("modal").classList.add("show");
+}
+function closeModal(){$("modal").classList.remove("show")}
+
+function saveProduct(){
+ const name=$("pName").value.trim(),category=$("pCategory").value.trim();
+ const supplier=Number($("pSupplier").value),selling=Number($("pSelling").value);
+ if(!name||!category)return toast("Enter product name and category");
+ if(!Number.isFinite(supplier)||supplier<0||!Number.isFinite(selling)||selling<0)return toast("Invalid price");
+
+ const pid=$("editId").value;
+ const old=db.products.find(p=>p.id===pid);
+ const p={
+  id:pid||uid(),type:$("editType").value,name,category,
+  supplier,selling,currency:$("pCurrency").value,
+  status:$("pStatus").value,
+  created:old?.created||now(),updated:now()
+ };
+ if(old)Object.assign(old,p);
+ else db.products.push(p);
+ closeModal();save();toast("Product saved");
+}
+
+// Separate inventory lists
+function list(type){
+ const q=$(type==="game"?"gameSearch":"cardSearch").value.toLowerCase();
+ const cat=$(type==="game"?"gameCategory":"cardCategory").value;
+ const status=$(type==="game"?"gameStatus":"cardStatus").value;
+ const sort=$(type==="game"?"gameSort":"cardSort").value;
+ let a=db.products.filter(p=>p.type===type&&String(p.name||"").toLowerCase().includes(q)&&(!cat||p.category===cat)&&(!status||p.status===status));
+ if(sort==="name")a.sort((x,y)=>x.name.localeCompare(y.name));
+ if(sort==="price")a.sort((x,y)=>x.selling-y.selling);
+ if(sort==="new")a.sort((x,y)=>y.created.localeCompare(x.created));
+ return a;
+}
+
+function renderInventory(type){
+ const items=list(type),rows=$(type==="game"?"gameRows":"cardRows");
+ $(type==="game"?"gameCount":"cardCount").textContent=items.length+" products displayed";
+ rows.innerHTML=items.length?items.map(p=>`
+ <tr>
+ <td><input type="checkbox" ${selected[type].has(p.id)?"checked":""} onchange="selectOne('${type}','${p.id}',this.checked)"></td>
+ <td><strong>${esc(p.name)}</strong></td>
+ <td>${esc(p.category)}</td>
+ <td>${cash(p.supplier,p.currency)}</td>
+ <td><strong>${cash(p.selling,p.currency)}</strong></td>
+ <td><span class="badge">${esc(p.status)}</span></td>
+ <td>${date(p.updated)}</td>
+ <td>
+ <button onclick="openProduct('${type}','${p.id}')">Edit</button>
+ <button onclick="startUpdate('${type}','${p.id}')">Price</button>
+ <button class="danger" onclick="deleteOne('${p.id}')">✕</button>
+ </td>
+ </tr>`).join(""):'<tr><td colspan="8" class="empty">No products found. Add your first product.</td></tr>';
+
+ const cat=$(type==="game"?"gameCategory":"cardCategory");
+ const old=cat.value;
+ const cats=[...new Set(db.products.filter(p=>p.type===type).map(p=>p.category))];
+ cat.innerHTML='<option value="">All Categories</option>'+cats.map(c=>`<option>${esc(c)}</option>`).join("");
+ cat.value=cats.includes(old)?old:"";
+}
+
+function selectOne(type,pid,on){
+ on?selected[type].add(pid):selected[type].delete(pid);
+ $("totalGames").textContent=db.products.filter(p=>p.type==="game").length;
+ $("totalCards").textContent=db.products.filter(p=>p.type==="giftcard").length;
+}
+function selectCategory(type){list(type).forEach(p=>selected[type].add(p.id));renderAll()}
+function clearSelection(type){selected[type].clear();renderAll()}
+function master(type,on){list(type).forEach(p=>on?selected[type].add(p.id):selected[type].delete(p.id));renderAll()}
+function deleteOne(pid){
+ if(!confirm("Delete product?"))return;
+ db.products=db.products.filter(p=>p.id!==pid);
+ save();
+}
+function deleteSelected(type){
+ if(!selected[type].size)return toast("Select products first");
+ if(!confirm("Delete selected products?"))return;
+ db.products=db.products.filter(p=>!selected[type].has(p.id));
+ selected[type].clear();save();
+}
+
+// Price management
+function startUpdate(type,pid){
+ page("updates");
+ $("updateType").value=type;
+ updateProductOptions();
+ $("updateId").value=pid;
+ loadCurrentPrice();
+}
+function updateProductOptions(){
+ const type=$("updateType").value;
+ const products=db.products.filter(p=>p.type===type);
+ $("updateId").innerHTML='<option value="">Select Product</option>'+products.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("");
+ loadCurrentPrice();
+}
+function loadCurrentPrice(){
+ const p=db.products.find(x=>x.id===$("updateId").value);
+ $("oldSupplier").textContent=p?cash(p.supplier,p.currency):"-";
+ $("oldSelling").textContent=p?cash(p.selling,p.currency):"-";
+ if(p){
+  $("newSupplier").value=p.supplier;
+  $("newSelling").value=p.selling;
+  $("updateCurrency").value=p.currency;
+ }else{
+  $("newSupplier").value="";$("newSelling").value="";
+ }
+}
+function changeRecord(p,type,old,value,when,note){
+ if(old===value)return;
+ const h={id:uid(),productId:p.id,section:p.type,name:p.name,type,old,value,currency:p.currency,date:when,note};
+ db.history.unshift(h);
+ db.alerts.unshift({...h,alertId:uid(),read:false});
+}
+
+function confirmPrice(){
+ const p=db.products.find(x=>x.id===$("updateId").value);
+ if(!p)return toast("Select product");
+ const supplier=Number($("newSupplier").value),selling=Number($("newSelling").value);
+ if(!Number.isFinite(supplier)||supplier<0||!Number.isFinite(selling)||selling<0)return toast("Enter valid prices");
+ const currency=$("updateCurrency").value,when=now();
+ const note=$("updateNote").value||"Manual price update";
+ const oldSupplier=p.supplier,oldSelling=p.selling;
+ p.currency=currency;
+ changeRecord(p,"Supplier Price",oldSupplier,supplier,when,note);
+ changeRecord(p,"Selling Price",oldSelling,selling,when,note);
+ p.supplier=supplier;p.selling=selling;p.updated=when;
+ $("updateNote").value="";
+ save();
+ toast("Prices confirmed. New notifications created.");
+}
+
+function bulkPrice(type){
+ const ids=[...selected[type]];
+ if(!ids.length)return toast("Select products first");
+ const percent=Number(prompt("Enter percentage adjustment (example 10 or -5):"));
+ if(!Number.isFinite(percent)||percent<=-100||percent===0)return toast("Invalid percentage");
+ if(!confirm("Update "+ids.length+" products by "+percent+"%?"))return;
+ const when=now();
+ ids.forEach(pid=>{
+  const p=db.products.find(x=>x.id===pid);
+  if(!p)return;
+  const old=p.supplier,oldS=p.selling;
+  p.supplier=Math.round(old*(1+percent/100)*100)/100;
+  p.selling=Math.round(oldS*(1+percent/100)*100)/100;
+  changeRecord(p,"Supplier Price",old,p.supplier,when,"Bulk update "+percent+"%");
+  changeRecord(p,"Selling Price",oldS,p.selling,when,"Bulk update "+percent+"%");
+  p.updated=when;
+ });
+ save();toast("Bulk prices updated");
+}
+
+// Notifications
+function markRead(aid){
+ const a=db.alerts.find(x=>x.alertId===aid);
+ if(a)a.read=true;
+ save();
+}
+function markAll(){db.alerts.forEach(a=>a.read=true);save();toast("All notifications read")}
+function enableNotifications(){
+ if(!("Notification" in window))return toast("Notifications unavailable");
+ Notification.requestPermission().then(x=>toast("Notification permission: "+x));
+}
+function renderAlerts(){
+ let a=db.alerts;
+ if(alertFilter==="read")a=a.filter(x=>x.read);
+ if(alertFilter==="unread")a=a.filter(x=>!x.read);
+ $("alerts").innerHTML=a.length?a.map(x=>`
+ <div class="alert ${x.read?"read":"unread"}">
+  <div class="row"><strong>${esc(x.name)}</strong>
+   <span class="badge">${x.section==="game"?"GAME":"GIFT CARD"}</span>
+   <span class="badge ${x.isNewProduct?"green":(x.value>x.old?"red":"green")}">${x.isNewProduct?"NEW API PRODUCT":(x.value>x.old?"PRICE INCREASE":"PRICE DECREASE")}</span>
+  </div>
+  ${x.isNewProduct
+   ? `<p>New product detected · Supplier price: <strong>${cash(x.value,x.currency)}</strong></p>`
+   : `<p>${esc(x.type)}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p><p>Change: ${x.old?((x.value-x.old)/x.old*100).toFixed(2):"0.00"}%</p>`}
+  <p>${date(x.date)} · ${esc(x.note)}</p>
+  <button onclick="markRead('${x.alertId}')">${x.read?"✓ Read":"Mark as Read"}</button>
+ </div>`).join(""):'<div class="empty">No notifications.</div>';
+}
+
+// History
+function renderHistory(){
+ const q=$("historySearch").value.toLowerCase();
+ const a=db.history.filter(x=>x.name.toLowerCase().includes(q));
+ $("historyRows").innerHTML=a.length?a.map(x=>`
+ <tr>
+ <td>${x.section==="game"?"🎮 Game":"🎁 Gift Card"}</td>
+ <td>${esc(x.name)}</td><td>${esc(x.type)}</td>
+ <td>${cash(x.old,x.currency)}</td><td>${cash(x.value,x.currency)}</td>
+ <td class="${x.value>x.old?"red":"green"}">${x.old?((x.value-x.old)/x.old*100).toFixed(2):"0.00"}%</td>
+ <td>${date(x.date)}</td>
+ </tr>`).join(""):'<tr><td colspan="7" class="empty">No history.</td></tr>';
+ $("recentHistory").innerHTML=db.history.slice(0,5).map(x=>`
+ <div class="alert">
+ <strong>${esc(x.name)}</strong>
+ <p>${esc(x.type)}: ${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</p>
+ <p>${date(x.date)}</p></div>`).join("")||"No price changes yet.";
+}
+
+// Export / import
+function exportData(){
+ const a=document.createElement("a");
+ const url=URL.createObjectURL(new Blob([JSON.stringify(db,null,2)],{type:"application/json"}));
+ a.href=url;a.download="Gaming-Pasal-Inventory.json";a.click();URL.revokeObjectURL(url);
+}
+function importData(e){
+ const file=e.target.files[0];if(!file)return;
+ const r=new FileReader();
+ r.onload=()=>{
+  try{
+   const d=JSON.parse(r.result);
+   if(!Array.isArray(d.products)||!Array.isArray(d.history)||!Array.isArray(d.alerts))throw Error("Invalid file");
+   if(!confirm("Replace all current data?"))return;
+   db=d;selected={game:new Set(),giftcard:new Set()};save();toast("Backup imported");
+  }catch(err){toast(err.message)}
+ };
+ r.readAsText(file);e.target.value="";
+}
+function resetDB(){
+ if(!confirm("Delete all games, gift cards, alerts and histories?"))return;
+ db={products:[],history:[],alerts:[]};
+ selected={game:new Set(),giftcard:new Set()};save();
+}
+
+
+// Supplier API configuration and price monitoring
+function populateApiSettings(){
+ const fields={priceApiUrl:"url",priceApiMethod:"method",priceApiInterval:"interval",apiIdField:"idField",apiNameField:"nameField",apiPriceField:"priceField",apiCurrencyField:"currencyField",apiHeaders:"headers",apiBody:"body"};
+ Object.entries(fields).forEach(([el,key])=>{if($(el))$(el).value=apiSettings[key]??""});
+ updateMonitorButton();
+}
+function saveApiSettings(){
+ try{
+  const headers=$("apiHeaders").value.trim();
+  if(headers)JSON.parse(headers);
+  const body=$("apiBody").value.trim();
+  if(body)JSON.parse(body);
+  apiSettings={url:$("priceApiUrl").value.trim(),method:$("priceApiMethod").value,interval:Number($("priceApiInterval").value),idField:$("apiIdField").value.trim()||"id",nameField:$("apiNameField").value.trim()||"name",priceField:$("apiPriceField").value.trim()||"price",currencyField:$("apiCurrencyField").value.trim(),headers,body:body||"{}"};
+  localStorage.setItem(KEY+"_api",JSON.stringify(apiSettings));
+  if(priceMonitorTimer){clearInterval(priceMonitorTimer);priceMonitorTimer=null;startPriceMonitor(false)}
+  toast("API settings saved");
+ }catch(e){toast("Invalid JSON in headers or body")}
+}
+function updateMonitorButton(){
+ if($("monitorButton"))$("monitorButton").textContent=priceMonitorTimer?"Stop Auto Monitoring":"Start Auto Monitoring";
+}
+function togglePriceMonitor(){
+ if(priceMonitorTimer){clearInterval(priceMonitorTimer);priceMonitorTimer=null;updateMonitorButton();$("apiStatus").textContent="Automatic price monitoring stopped.";return}
+ if(!apiSettings.url){toast("Save a price API URL first");return}
+ startPriceMonitor(true);
+}
+function startPriceMonitor(runNow){
+ if(!apiSettings.url)return;
+ priceMonitorTimer=setInterval(()=>checkApiPrices(false),Math.max(1,Number(apiSettings.interval)||5)*60000);
+ updateMonitorButton();
+ $("apiStatus").textContent="Automatic monitoring active · checks every "+apiSettings.interval+" minute(s).";
+ if(runNow)checkApiPrices(true);
+}
+function readPath(obj,path){
+ return String(path||"").split(".").filter(Boolean).reduce((v,k)=>v==null?undefined:v[k],obj);
+}
+function unwrapArray(data){
+ if(Array.isArray(data))return data;
+ for(const key of ["data","products","games","items","result","results","list"]){
+  const v=data?.[key];if(Array.isArray(v))return v;
+  if(v&&typeof v==="object"){for(const k of ["data","items","products","games","list"])if(Array.isArray(v[k]))return v[k]}
+ }
+ return data&&typeof data==="object"?[data]:[];
+}
+async function apiFetch(url,method,body){
+ const headers={"Accept":"application/json"};
+ try{Object.assign(headers,apiSettings.headers?JSON.parse(apiSettings.headers):{})}catch(e){throw Error("API headers must be valid JSON")}
+ const options={method,headers};
+ if(method!=="GET"){headers["Content-Type"]="application/json";options.body=JSON.stringify(body||{})}
+ const response=await fetch(url,options);
+ const raw=await response.text();
+ let data;try{data=JSON.parse(raw)}catch(e){throw Error("API returned non-JSON response: "+raw.slice(0,180))}
+ if(!response.ok)throw Error("API HTTP "+response.status+": "+(data.message||data.error||response.statusText));
+ return data;
+}
+async function checkApiPrices(showToast){
+ if(!apiSettings.url){if(showToast)toast("Set and save the price API URL first");return}
+ $("apiStatus").textContent="Checking supplier API prices…";
+ try{
+  const body=apiSettings.body?JSON.parse(apiSettings.body):{};
+  const data=await apiFetch(apiSettings.url,apiSettings.method,body);
+  const rows=unwrapArray(data);let matched=0,changed=0,unmatched=0;
+  rows.forEach(row=>{
+   const apiId=readPath(row,apiSettings.idField);
+   const apiName=readPath(row,apiSettings.nameField);
+   const rawPrice=readPath(row,apiSettings.priceField);
+   const price=Number(String(rawPrice??"").replace(/[^0-9.-]/g,""));
+   if(rawPrice===undefined||!Number.isFinite(price))return;
+   let p=db.products.find(x=>x.apiId&&apiId!==undefined&&String(x.apiId)===String(apiId));
+   if(!p&&apiName)p=db.products.find(x=>x.name.trim().toLowerCase()===String(apiName).trim().toLowerCase());
+   if(!p){unmatched++;return}
+   matched++;
+   if(Math.abs(Number(p.supplier)-price)>0.000001){
+    const old=p.supplier,when=now();
+    changeRecord(p,"Supplier Price",old,price,when,"Automatic supplier API price change");
+    p.supplier=price;p.updated=when;changed++;
+    if("Notification" in window&&Notification.permission==="granted"){
+     try{new Notification("Gaming Pasal · Supplier price changed",{body:p.name+": "+cash(old,p.currency)+" → "+cash(price,p.currency)})}catch(e){}
+    }
+   }
+  });
+  save();
+  $("apiStatus").textContent="Last checked "+date(now())+" · API rows: "+rows.length+" · Matched: "+matched+" · Price changes: "+changed+" · Unmatched: "+unmatched+".";
+  if(showToast)toast("API check complete · "+changed+" price change(s)");
+ }catch(e){$("apiStatus").textContent="API check failed: "+e.message+" · Check URL, authentication, CORS and response field settings.";if(showToast)toast("API check failed: "+e.message)}
+}
+
+// Server API response: show only extracted server names in the copyable plain-text list.
+function extractServerNames(data){
+ const found=[];
+ function walk(value,keyHint){
+  if(value==null)return;
+  if(Array.isArray(value)){value.forEach(v=>walk(v,keyHint));return}
+  if(typeof value==="object"){
+   const name=value.server_name??value.serverName??value.name??value.label??value.title;
+   if(name!==undefined&&typeof name!=="object")found.push(String(name));
+   for(const [k,v] of Object.entries(value)){
+    if(["server_name","serverName","name","label","title"].includes(k))continue;
+    walk(v,k);
+   }
+  }else if(typeof value==="string"&&/server/i.test(keyHint||""))found.push(value);
+ }
+ walk(data,"");
+ return [...new Set(found.map(x=>x.trim()).filter(Boolean))];
+}
+async function fetchServerResponse(){
+ const id=$("serverGameId").value.trim();
+ if(!id)return toast("Enter the game API ID");
+ const endpoint=$("serverEndpoint").value;
+ const url="https://api.g2bulk.com/v1/games/"+endpoint;
+ try{
+  const supplied=$("serverBody").value.trim();
+  let body=supplied?JSON.parse(supplied):{};
+  if(!body.game_id&&!body.gameId&&!body.id)body.game_id=id;
+  $("serverStatus").textContent="Requesting "+url+" …";
+  const method=$("serverMethod").value;
+  const data=await apiFetch(url,method,body);
+  $("serverRaw").textContent=JSON.stringify(data,null,2);
+  const names=extractServerNames(data);
+  $("serverNames").value=names.join("\n");
+  $("serverStatus").textContent=names.length+" server name(s) found. Plain-text list is ready to copy.";
+  if(!names.length)$("serverStatus").textContent="API responded, but no server-name fields were detected. Inspect Raw API Response and adjust the request body or response mapping.";
+ }catch(e){$("serverStatus").textContent="Request failed: "+e.message+" · The API may require different parameters, authentication or CORS permission."}
+}
+function copyServerList(){
+ const value=$("serverNames").value;
+ if(!value)return toast("No server names to copy");
+ navigator.clipboard.writeText(value).then(()=>toast("Server names copied")).catch(()=>{ $("serverNames").select();document.execCommand("copy");toast("Server names copied")});
+}
+function clearServerResponse(){
+ $("serverNames").value="";$("serverRaw").textContent="No response yet.";$("serverStatus").textContent="Cleared.";
+}
+
+
+// G2Bulk catalogue tools — robust response parsing and name-based game lookup.
+const G2B="https://api.g2bulk.com";
+let lastImportStats={games:0,giftcards:0,added:0,updated:0};
+let g2GamesCache=[];
+function g2ErrorMessage(data,status){return data?.message||data?.detail?.message||data?.error||("HTTP "+status)}
+async function g2Request(path,options={}){
+ let response;
+ try{response=await fetch(G2B+path,{...options,cache:"no-store",headers:{"Accept":"application/json",...(options.headers||{})}})}
+ catch(e){throw new Error("Could not reach G2Bulk API. This may be a browser CORS/network restriction. "+e.message)}
+ const raw=await response.text();let data;
+ try{data=JSON.parse(raw)}catch(e){throw new Error("G2Bulk returned a non-JSON response for "+path+": "+raw.slice(0,180))}
+ if(!response.ok||data?.success===false)throw new Error(g2ErrorMessage(data,response.status)+" [HTTP "+response.status+"]");
+ return data;
+}
+async function g2get(path){return g2Request(path,{method:"GET"})}
+async function g2post(path,body){return g2Request(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}
+function apiArray(data,key){
+ const candidates=[data?.[key],data?.data?.[key],data?.result?.[key],data?.data,data?.result,data?.items,data?.products,data?.games,data?.catalogues];
+ for(const v of candidates)if(Array.isArray(v))return v;
+ return [];
+}
+function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameCode,catalogueId,catalogueName,description,imageUrl},markup=0){
+ const found=db.products.find(p=>p.apiSource==="g2bulk"&&String(p.apiId)===String(apiId))||db.products.find(p=>String(p.apiId||"")===String(apiId));
+ const price=Number(supplier);
+ if(!Number.isFinite(price)||price<0)return "skip";
+ const when=now();
+ if(found){
+  if(Math.abs(Number(found.supplier)-price)>0.000001){const old=Number(found.supplier)||0;changeRecord(found,"Supplier Price",old,price,when,"G2Bulk live catalogue sync");found.supplier=price;found.updated=when;}
+  found.type=type;found.name=name;found.category=category||found.category||"Uncategorised";
+  found.stock=stock??found.stock;found.faceValue=faceValue??found.faceValue;found.gameCode=gameCode??found.gameCode;
+  found.catalogueId=catalogueId??found.catalogueId;found.catalogueName=catalogueName??found.catalogueName;
+  found.description=description??found.description;found.imageUrl=imageUrl??found.imageUrl;found.apiSource="g2bulk";found.apiId=String(apiId);
+  if(stock===0)found.status="Out of Stock";else if(found.status==="Out of Stock"&&stock!==undefined)found.status="Active";
+  return "updated";
+ }
+ const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
+  selling:Math.round(price*(1+(markup/100))*10000)/10000,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
+  faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
+  description:description??"",imageUrl:imageUrl??null,created:when,updated:when};
+ db.products.push(createdProduct);
+ db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
+  type:"New API Product",old:0,value:price,currency:"USD",date:when,
+  note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{new Notification("Gaming Pasal · New API product",{body:name+" · "+cash(price,"USD")});}catch(e){}
+ }
+ return "added";
+}
+function setImportStats(gameRows,cardRows,added,updated){
+ lastImportStats={games:gameRows,giftcards:cardRows,added,updated};
+ $("apiGameCount").textContent=gameRows;$("apiCardCount").textContent=cardRows;$("apiNewCount").textContent=added;$("apiUpdatedCount").textContent=updated;
+}
+async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
+ let added=0,updated=0,gameRows=0,cardRows=0,errors=[],log=[];
+ if(mode==="all"||mode==="giftcard"){
+  onProgress("Fetching live gift-card products…");
+  const [catData,productData]=await Promise.all([g2get("/v1/category"),g2get("/v1/products")]);
+  const categories=apiArray(catData,"categories"),products=apiArray(productData,"products");
+  const categoryMap=new Map(categories.map(c=>[String(c.id),c.title]));
+  for(const item of products){
+   const category=item.category_title||categoryMap.get(String(item.category_id))||"Gift Cards";
+   const result=makeApiProduct({type:"giftcard",apiId:"product:"+item.id,name:item.title||("Product "+item.id),category,supplier:item.unit_price,stock:item.stock,faceValue:item.face_value,description:item.description,imageUrl:item.image_url},markup);
+   if(result==="added")added++;else if(result==="updated")updated++;
+   if(result!=="skip")cardRows++;
+  }
+  log.push("Gift Cards: "+products.length+" API records; "+cardRows+" imported/matched; "+categories.length+" categories.");
+ }
+ if(mode==="all"||mode==="game"){
+  onProgress("Fetching game list…");
+  const gameData=await g2get("/v1/games");g2GamesCache=apiArray(gameData,"games");
+  if(!g2GamesCache.length)throw new Error("The games endpoint returned no games. Check the API response.");
+  for(let i=0;i<g2GamesCache.length;i++){
+   const game=g2GamesCache[i];onProgress("Fetching game catalogue "+(i+1)+"/"+g2GamesCache.length+": "+(game.name||game.code));
+   try{
+    const catData=await g2get("/v1/games/"+encodeURIComponent(game.code)+"/catalogue");
+    const catalogues=apiArray(catData,"catalogues");
+    for(const item of catalogues){
+     const result=makeApiProduct({type:"game",apiId:"game:"+game.code+":"+item.id,name:(game.name||game.code)+" - "+(item.name||("Pack "+item.id)),category:game.name||"Games",supplier:item.amount,gameCode:game.code,catalogueId:item.id,catalogueName:item.name,imageUrl:game.image_url},markup);
+     if(result==="added")added++;else if(result==="updated")updated++;
+     if(result!=="skip")gameRows++;
+    }
+    log.push((game.name||game.code)+": "+catalogues.length+" denominations");
+   }catch(err){errors.push((game.name||game.code)+" ("+game.code+"): "+err.message)}
+  }
+  log.unshift("Games: "+g2GamesCache.length+" games checked; "+gameRows+" denominations imported/matched.");
+ }
+ setImportStats(gameRows,cardRows,added,updated);
+ return {added,updated,gameRows,cardRows,errors,log};
+}
+async function importG2BulkCatalog(){
+ const btn=$("apiImportButton");if(btn)btn.disabled=true;
+ const mode=$("apiImportType").value,markup=Number($("apiMarkup").value)||0;
+ if(markup<0||markup>1000){toast("Markup must be between 0 and 1000%");if(btn)btn.disabled=false;return}
+ try{
+  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
+  const result=await fetchG2Catalogues(mode,markup,msg=>$("apiImportStatus").textContent=msg);
+  const newlyAdded=db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
+  save();
+  const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,
+   ...(newlyAdded.length?["NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name)]:["New product names: none detected"]),
+   "Finished: "+date(now())];
+  if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
+  $("apiImportLog").textContent=log.join("\n");
+  $("apiImportStatus").textContent="Import finished · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+
+   (newlyAdded.length?" · New product names listed in Last Import Summary and Notifications":" · No newly added product names")+
+   (result.errors.length?" · "+result.errors.length+" catalogue warning(s)":"");
+  toast("G2Bulk sync complete · "+result.added+" new · "+result.updated+" updated");
+ }catch(err){
+  $("apiImportStatus").textContent="Import failed: "+err.message+". If this mentions CORS, use a server-side proxy; browser JavaScript cannot bypass CORS.";
+  $("apiImportLog").textContent="ERROR: "+err.message;toast("API import failed: "+err.message);
+ }finally{if(btn)btn.disabled=false}
+}
+async function previewG2BulkCatalog(){
+ $("apiImportStatus").textContent="Loading live API catalogue preview…";
+ try{
+  const [games,categories,products]=await Promise.all([g2get("/v1/games"),g2get("/v1/category"),g2get("/v1/products")]);
+  const gs=apiArray(games,"games"),cs=apiArray(categories,"categories"),ps=apiArray(products,"products");g2GamesCache=gs;
+  $("apiImportLog").textContent="GAMES\n"+gs.map(x=>x.name+" ["+x.code+"]").join("\n")+"\n\nGIFT CARD CATEGORIES\n"+cs.map(x=>x.title+" ("+x.product_count+")").join("\n")+"\n\nGIFT CARD PRODUCTS\n"+ps.map(x=>x.title+" — $"+x.unit_price+" — Stock: "+x.stock).join("\n");
+  $("apiImportStatus").textContent="Preview loaded · "+gs.length+" games · "+cs.length+" categories · "+ps.length+" gift-card products. No inventory changes made.";
+  renderG2GameOptions();
+ }catch(e){$("apiImportStatus").textContent="Preview failed: "+e.message}
+}
+async function searchG2BulkProducts(){
+ const q=$("apiProductSearch").value.trim().toLowerCase(),mode=$("apiProductSearchType").value,btn=$("apiSearchButton");
+ if(!q)return toast("Enter a product or game name to search");btn.disabled=true;
+ $("apiSearchStatus").textContent="Searching live G2Bulk products and game catalogues…";
+ const matches=[];let errors=[];
+ try{
+  if(mode==="all"||mode==="giftcard"){
+   const d=await g2get("/v1/products");
+   for(const x of apiArray(d,"products"))if((x.title||"").toLowerCase().includes(q)||(x.category_title||"").toLowerCase().includes(q))matches.push({type:"giftcard",apiId:"product:"+x.id,name:x.title,category:x.category_title||"Gift Cards",price:x.unit_price,stock:x.stock,item:x});
+  }
+  if(mode==="all"||mode==="game"){
+   const d=await g2get("/v1/games");g2GamesCache=apiArray(d,"games");
+   for(const game of g2GamesCache){
+    const gameMatch=(game.name||"").toLowerCase().includes(q)||(game.code||"").toLowerCase().includes(q);
+    try{
+     const cd=await g2get("/v1/games/"+encodeURIComponent(game.code)+"/catalogue");
+     for(const x of apiArray(cd,"catalogues"))if(gameMatch||(x.name||"").toLowerCase().includes(q))matches.push({type:"game",apiId:"game:"+game.code+":"+x.id,name:(game.name||game.code)+" - "+x.name,category:game.name||"Games",price:x.amount,game, item:x});
+    }catch(e){errors.push((game.name||game.code)+": "+e.message)}
+   }
+  }
+  const unique=[...new Map(matches.map(x=>[x.apiId,x])).values()];
+  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
+  let added=0,updated=0;
+  for(const m of unique){
+   const r=m.type==="game"?makeApiProduct({type:"game",apiId:m.apiId,name:m.name,category:m.category,supplier:m.price,gameCode:m.game.code,catalogueId:m.item.id,catalogueName:m.item.name,imageUrl:m.game.image_url}):makeApiProduct({type:"giftcard",apiId:m.apiId,name:m.name,category:m.category,supplier:m.price,stock:m.item.stock,faceValue:m.item.face_value,description:m.item.description,imageUrl:m.item.image_url});
+   if(r==="added")added++;if(r==="updated")updated++;
+  }
+  const newlyAdded=unique.filter(x=>!previousIds.has(String(x.apiId)));
+  if(unique.length)save();
+  $("apiSearchRows").innerHTML=unique.length?unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong>${!previousIds.has(String(x.apiId))?' <span class="badge green">NEW</span>':''}</td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
+  $("apiSearchStatus").textContent="Found "+unique.length+" live match(es) · Imported new: "+added+" · Updated: "+updated+
+   (newlyAdded.length?" · NEW: "+newlyAdded.map(x=>x.name).join("; "):"")+(errors.length?" · Catalogue errors: "+errors.length:"");
+  if(errors.length)$("apiImportLog").textContent="Search warnings:\n"+errors.join("\n");
+ }catch(e){$("apiSearchStatus").textContent="Search failed: "+e.message}
+ finally{btn.disabled=false}
+}
+function clearApiSearch(){ $("apiProductSearch").value="";$("apiSearchRows").innerHTML='<tr><td colspan="5" class="empty">Search the live API catalogue to show matching products.</td></tr>';$("apiSearchStatus").textContent="Search cleared."; }
+function renderG2GameOptions(){
+ const dl=$("g2GameNameOptions");if(!dl)return;
+ dl.innerHTML=g2GamesCache.map(g=>`<option value="${esc(g.name)}">${esc(g.code)}</option>`).join("")+g2GamesCache.map(g=>`<option value="${esc(g.code)}">${esc(g.name)}</option>`).join("");
+}
+async function loadG2GameNames(){
+ $("serverApiStatus").textContent="Loading game names from G2Bulk…";
+ try{const data=await g2get("/v1/games");g2GamesCache=apiArray(data,"games");renderG2GameOptions();$("serverApiStatus").textContent=g2GamesCache.length+" game names loaded. Search a game name or enter its code.";}
+ catch(e){$("serverApiStatus").textContent="Could not load game names: "+e.message}
+}
+async function getG2BulkServers(){
+ const input=$("serverGameCode").value.trim();if(!input)return toast("Search or enter a game name first");
+ $("serverApiStatus").textContent="Resolving game name and fetching server list…";
+ try{
+  if(!g2GamesCache.length){const d=await g2get("/v1/games");g2GamesCache=apiArray(d,"games");renderG2GameOptions();}
+  const game=g2GamesCache.find(g=>String(g.code).toLowerCase()===input.toLowerCase())||g2GamesCache.find(g=>String(g.name).toLowerCase()===input.toLowerCase())||g2GamesCache.find(g=>String(g.name).toLowerCase().includes(input.toLowerCase()));
+  const code=game?.code||input;
+  const data=await g2post("/v1/games/servers",{game:code});
+  const servers=data.servers||{};
+  const names=Object.entries(servers).map(([key,value])=>String(value||key));
+  $("serverApiNames").value=names.join("\n");
+  $("serverApiStatus").textContent=names.length?((game?game.name+" ("+code+")":"Game code "+code)+" · "+names.length+" server(s) found. Plain-text list ready to copy."):"The API returned no servers. This game may not require a server ID; check its required fields endpoint.";
+ }catch(e){
+  const msg=e.message||String(e);
+  $("serverApiNames").value="";
+  $("serverApiStatus").textContent=msg.includes("403")||(/does not/i.test(msg)&&/server/i.test(msg))?"This game does not require a server ID. No server list is available.":"Server request failed: "+msg;
+ }
+}
+async function copyG2BulkServers(){
+ const field=$("serverApiNames"),value=field.value;
+ if(!value)return toast("No server names to copy");
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+  else{field.focus();field.select();if(!document.execCommand("copy"))throw new Error("Clipboard permission denied");}
+  toast("Server names copied");
+ }catch(e){field.focus();field.select();toast("Select the text and press Ctrl+C to copy");}
+}
+
+// Google Sheets supplier price monitoring
+function initSheetSettings(){
+ if($("sheetEndpoint"))$("sheetEndpoint").value=sheetSettings.url||"";
+ if($("sheetInterval"))$("sheetInterval").value=String(sheetSettings.interval||15);
+ if($("sheetPriceField"))$("sheetPriceField").value=sheetSettings.priceField||"supplierPrice";
+ updateSheetMonitorButton();
+}
+function saveSheetSettings(){
+ const url=$("sheetEndpoint").value.trim();
+ if(url&&!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(url))
+  return toast("Enter a deployed Google Apps Script Web App URL ending in /exec");
+ sheetSettings={url,interval:Math.max(1,Number($("sheetInterval").value)||15),priceField:$("sheetPriceField").value.trim()||"supplierPrice"};
+ localStorage.setItem(KEY+"_sheet",JSON.stringify(sheetSettings));
+ if(sheetMonitorTimer){clearInterval(sheetMonitorTimer);sheetMonitorTimer=null;}
+ if(sheetSettings.url)startSheetMonitor(false);
+ $("sheetStatus").textContent=sheetSettings.url?"Settings saved. Ready to check the Google Sheet.":"Google Sheet URL cleared.";
+ updateSheetMonitorButton();toast("Google Sheet settings saved");
+}
+function updateSheetMonitorButton(){
+ if($("sheetMonitorButton"))$("sheetMonitorButton").textContent=sheetMonitorTimer?"Stop Monitoring":"Start Monitoring";
+}
+function toggleSheetMonitor(){
+ if(sheetMonitorTimer){clearInterval(sheetMonitorTimer);sheetMonitorTimer=null;$("sheetStatus").textContent="Automatic Google Sheet monitoring stopped.";updateSheetMonitorButton();return;}
+ if(!sheetSettings.url){toast("Save your Google Apps Script URL first");return;}
+ startSheetMonitor(true);
+}
+function startSheetMonitor(runNow){
+ if(!sheetSettings.url)return;
+ if(sheetMonitorTimer)clearInterval(sheetMonitorTimer);
+ const minutes=Math.max(1,Number(sheetSettings.interval)||15);
+ sheetMonitorTimer=setInterval(()=>checkGoogleSheet(false),minutes*60000);
+ updateSheetMonitorButton();
+ $("sheetStatus").textContent="Monitoring active · checking every "+minutes+" minutes.";
+ if(runNow)checkGoogleSheet(true);
+}
+function fetchSheetJsonp(url){
+ return new Promise((resolve,reject)=>{
+  const callback="gpSheetCallback_"+uid().replace(/[^a-zA-Z0-9_]/g,"");
+  const script=document.createElement("script");let finished=false;
+  const cleanup=()=>{if(finished)return;finished=true;try{delete window[callback]}catch(e){window[callback]=undefined}script.remove();};
+  const timer=setTimeout(()=>{cleanup();reject(new Error("Google Sheet request timed out"))},25000);
+  window[callback]=(data)=>{clearTimeout(timer);cleanup();if(data&&data.error)reject(new Error(String(data.error)));else resolve(data);};
+  script.onerror=()=>{clearTimeout(timer);cleanup();reject(new Error("Could not load Google Sheet response. Check deployment access and URL."));};
+  script.src=url+(url.includes("?")?"&":"?")+"callback="+encodeURIComponent(callback)+"&t="+Date.now();
+  document.head.appendChild(script);
+ });
+}
+async function checkGoogleSheet(showToast){
+ if(sheetCheckBusy)return;
+ if(!sheetSettings.url){if(showToast)toast("Connect a Google Sheet first");return;}
+ sheetCheckBusy=true;$("sheetStatus").textContent="Checking Google Sheet prices…";
+ try{
+  const data=await fetchSheetJsonp(sheetSettings.url);
+  const rows=Array.isArray(data)?data:(Array.isArray(data.rows)?data.rows:[]);
+  if(!rows.length)throw new Error("No product rows returned. Check sheet headers and data.");
+  let matched=0,changed=0,unmatched=0,invalid=0;
+  const priceField=sheetSettings.priceField||"supplierPrice",when=now();
+  rows.forEach(row=>{
+   const rawPrice=row[priceField]??row.supplier_price??row.price;
+   const price=Number(String(rawPrice??"").replace(/[^0-9.-]/g,""));
+   if(rawPrice===undefined||rawPrice===null||String(rawPrice).trim()===""||!Number.isFinite(price)||price<0){invalid++;return;}
+   const apiId=row.apiId??row.api_id??row.productId??row.product_id;
+   const name=String(row.name??row.productName??row.product_name??"").trim();
+   const rawType=String(row.type??row.section??"").toLowerCase().trim();
+   const type=rawType.includes("gift")||rawType==="card"?"giftcard":rawType.includes("game")?"game":"";
+   let product=null;
+   if(apiId!==undefined&&apiId!==null&&String(apiId).trim())
+    product=db.products.find(p=>p.apiId!==undefined&&String(p.apiId)===String(apiId).trim()&&(!type||p.type===type));
+   if(!product&&name)product=db.products.find(p=>p.name.trim().toLowerCase()===name.toLowerCase()&&(!type||p.type===type));
+   if(!product){unmatched++;return;}
+   matched++;
+   const currency=String(row.currency||product.currency||"USD").toUpperCase();
+   if(Math.abs(Number(product.supplier)-price)>0.000001){
+    const old=Number(product.supplier)||0,oldCurrency=product.currency||currency;
+    product.currency=currency;
+    changeRecord(product,"Supplier Price",old,price,when,"Google Sheets automatic price update");
+    product.supplier=price;product.updated=when;changed++;
+    if("Notification" in window&&Notification.permission==="granted"){
+     try{new Notification("Gaming Pasal · Supplier price changed",{body:product.name+": "+cash(old,oldCurrency)+" → "+cash(price,currency),tag:"gp-sheet-"+product.id});}catch(e){}
+    }
+   }
+  });
+  save();
+  $("sheetStatus").textContent="Last checked "+date(when)+" · Sheet rows: "+rows.length+" · Matched: "+matched+" · Price changes: "+changed+" · Unmatched: "+unmatched+" · Invalid rows: "+invalid+".";
+  if(showToast)toast("Google Sheet check complete · "+changed+" price change(s)");
+ }catch(e){$("sheetStatus").textContent="Google Sheet check failed: "+e.message;if(showToast)toast("Sheet check failed: "+e.message);}
+ finally{sheetCheckBusy=false;}
+}
+
+// Render
+function renderAll(){
+ $("totalGames").textContent=db.products.filter(x=>x.type==="game").length;
+ $("totalCards").textContent=db.products.filter(x=>x.type==="giftcard").length;
+ $("totalChanges").textContent=db.history.length;
+ const unread=db.alerts.filter(x=>!x.read).length;
+ $("unread").textContent=unread;$("navCount").textContent=unread;
+ renderInventory("game");renderInventory("giftcard");
+ renderAlerts();renderHistory();
+}
+load();renderAll();
+updateProductOptions();
+initSheetSettings();
+if(sheetSettings.url)startSheetMonitor(false);
+if(apiSettings.url)startPriceMonitor(false);
+// Load game names in the background for the searchable Server Name Responder.
+loadG2GameNames();
+
+// Explicitly expose inline-button handlers on window for browser and embedded-view compatibility.
+[
+ "page","openProduct","closeModal","saveProduct","selectOne","selectCategory","clearSelection",
+ "master","deleteOne","deleteSelected","startUpdate","updateProductOptions","loadCurrentPrice",
+ "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
+ "resetDB","saveSheetSettings","checkGoogleSheet","toggleSheetMonitor","importG2BulkCatalog",
+ "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
+ "getG2BulkServers","copyG2BulkServers"
+].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
+
+// Show unexpected JavaScript errors instead of leaving controls apparently unresponsive.
+window.addEventListener("error",event=>{
+ console.error("Gaming Pasal dashboard error:",event.error||event.message);
+ try{toast("Dashboard error: "+(event.message||"Check browser console"));}catch(_){}
+});
+window.addEventListener("unhandledrejection",event=>{
+ console.error("Gaming Pasal async error:",event.reason);
+ try{toast("Action failed: "+(event.reason?.message||String(event.reason)));}catch(_){}
+});
+
+</script>
+</body>
+</html>
