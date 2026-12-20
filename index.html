@@ -67,7 +67,7 @@ th{color:var(--muted)}
 .alert{padding:13px;border:1px solid var(--border);border-radius:12px;margin:10px 0}
 .alert.unread{border-left:3px solid var(--orange)}
 
-.alert.read{opacity:.65}
+.alert.read{opacity:.65}\n.new-product-alert{border-color:rgba(255,130,90,.42);background:linear-gradient(145deg,rgba(255,94,52,.12),rgba(255,255,255,.025))}\n.new-product-alert .main-product-name{border-color:rgba(255,130,90,.25)}
 .stock-out{background:rgba(255,65,90,.12)!important;border:1px solid rgba(255,80,100,.55)!important}
 .stock-low{background:rgba(255,170,45,.10)!important}
 .stock-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}
@@ -108,6 +108,18 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
 @media(max-width:800px){.grid{grid-template-columns:1fr 1fr}.two{grid-template-columns:1fr}}
 @media(max-width:500px){.wrap{padding:12px}.glass{padding:13px}.nav{overflow-x:auto;flex-wrap:nowrap}.nav button{white-space:nowrap}}
 
+/* Glassy responsive finish + 24-hour new-product dashboard */
+.page>.glass,.page .glass{background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(22px) saturate(145%);box-shadow:0 16px 42px rgba(0,0,0,.22)}
+.new-products-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.new-product-item{padding:13px;border:1px solid rgba(255,130,90,.32);border-radius:13px;background:linear-gradient(135deg,rgba(255,94,52,.13),rgba(255,255,255,.035));min-width:0}
+.new-product-item strong{display:block;overflow-wrap:anywhere;font-size:13px}
+.new-product-item small{display:block;color:var(--muted);margin-top:5px;line-height:1.5}
+.new-product-item .new-product-badge{margin:0 0 8px}
+.new-products-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.product-notice-name{padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
+.product-notice-name small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
+.product-notice-name strong{display:block;font-size:14px;overflow-wrap:anywhere}
+@media(max-width:680px){.new-products-list{grid-template-columns:1fr}.new-products-head{align-items:flex-start}.new-products-head .actions{width:100%}.new-products-head button{flex:1}}
 /* User-friendly dashboard and Latest Price Changes */
 :focus-visible{outline:2px solid var(--orange);outline-offset:3px}
 button{transition:background .18s ease,border-color .18s ease,transform .18s ease}
@@ -180,7 +192,7 @@ table tbody tr:hover{background:#ffffff08}
 
 /* Unified Stock / Price notification tabs */
 .notice-tabs{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
  padding:5px;margin:14px 0 12px;border:1px solid var(--border);
  border-radius:14px;background:rgba(255,255,255,.035)
 }
@@ -218,7 +230,7 @@ button{background:rgba(255,255,255,.055);backdrop-filter:blur(10px)}
 .notification-search-label input,.latest-price-search input{margin-top:5px}
 .latest-price-search{margin:4px 0 14px;max-width:520px}
 @media(max-width:500px){
- .notice-tabs button{font-size:13px;min-height:42px;padding:8px}
+ .notice-tabs button{font-size:11px;min-height:42px;padding:7px 5px;gap:4px}
  .notice-tabs button .badge{font-size:9px;padding:4px 6px}
 }
 
@@ -305,6 +317,13 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    <p class="muted">Manage gift cards, subscriptions and digital codes.</p>
    <button class="primary" onclick="page('giftcards')">Manage Gift Cards</button>
   </div>
+ </div>
+ <div class="glass" style="margin-top:17px">
+  <div class="new-products-head">
+   <div><h2>🆕 New Products</h2><p class="muted">New G2Bulk products discovered in the last 24 hours. Copy the product and denomination names in one click.</p></div>
+   <div class="actions" style="margin:0"><span class="badge orange" id="dashboardNewProductCount">0 new</span><button onclick="copyNewProducts24h()">📋 Copy New Products</button><button onclick="page('apiimport')">API Import</button></div>
+  </div>
+  <div id="dashboardNewProducts" class="new-products-list"><div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours.</div></div>
  </div>
  <div class="glass latest-prices-panel" style="margin-top:17px">
   <div class="section-heading">
@@ -474,6 +493,9 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    </button>
    <button id="priceTab" role="tab" aria-selected="false" onclick="setNotificationType('price')">
     💰 Price <span class="badge" id="priceAlertCount">0 unread</span>
+   </button>
+   <button id="newProductTab" role="tab" aria-selected="false" onclick="setNotificationType('new')">
+    🆕 New Products <span class="badge" id="newProductAlertCount">0 unread</span>
    </button>
   </div>
   <div class="notification-toolbar">
@@ -760,6 +782,7 @@ function saveProduct(){
   Object.assign(old,p);
   if(oldStatus!==status || oldStock!==stock){
    const stockAlert={id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
+    parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
     type:"Stock Updated",old:oldStock,value:stock,currency:p.currency,date:when,
     note:oldStatus!==status?("Stock status changed: "+oldStatus+" → "+status):"Stock quantity updated",
     read:false,isStockUpdate:true,oldStatus,newStatus:status};
@@ -772,6 +795,7 @@ function saveProduct(){
   db.products.push(p);
   if(status==="Out of Stock"||stock!==null){
    db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
+    parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
     type:"Stock Updated",old:null,value:stock,currency:p.currency,date:when,
     note:"Product added with stock status: "+status,isStockUpdate:true,newStatus:status,read:false});
   }
@@ -868,7 +892,9 @@ function loadCurrentPrice(){
 }
 function changeRecord(p,type,old,value,when,note){
  if(old===value)return;
- const h={id:uid(),productId:p.id,section:p.type,name:p.name,type,old,value,currency:p.currency,date:when,note};
+ const h={id:uid(),productId:p.id,section:p.type,name:p.name,
+  parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
+  type,old,value,currency:p.currency,date:when,note};
  db.history.unshift(h);
  db.alerts.unshift({...h,alertId:uid(),read:false});
  const direction=Number(value)>Number(old)?"increased":Number(value)<Number(old)?"decreased":"updated";
@@ -975,10 +1001,11 @@ function syncNotificationMaster(){
 }
 
 function setNotificationType(type){
- notificationType=type==="price"?"price":"stock";
- const stockTab=$("stockTab"),priceTab=$("priceTab");
- if(stockTab){stockTab.classList.toggle("active",notificationType==="stock");stockTab.setAttribute("aria-selected",String(notificationType==="stock"));}
- if(priceTab){priceTab.classList.toggle("active",notificationType==="price");priceTab.setAttribute("aria-selected",String(notificationType==="price"));}
+ notificationType=["stock","price","new"].includes(type)?type:"stock";
+ ["stock","price","new"].forEach(key=>{
+  const tab=$(key==="new"?"newProductTab":key+"Tab");
+  if(tab){tab.classList.toggle("active",notificationType===key);tab.setAttribute("aria-selected",String(notificationType===key));}
+ });
  renderAlerts();
 }
 function isStockAlert(x){
@@ -1001,10 +1028,11 @@ function setStockStatusFilter(filter){
  renderAlerts();
 }
 function setNotificationType(type){
- notificationType=type==="price"?"price":"stock";
- const stockTab=$("stockTab"),priceTab=$("priceTab");
- if(stockTab){stockTab.classList.toggle("active",notificationType==="stock");stockTab.setAttribute("aria-selected",String(notificationType==="stock"));}
- if(priceTab){priceTab.classList.toggle("active",notificationType==="price");priceTab.setAttribute("aria-selected",String(notificationType==="price"));}
+ notificationType=["stock","price","new"].includes(type)?type:"stock";
+ ["stock","price","new"].forEach(key=>{
+  const tab=$(key==="new"?"newProductTab":key+"Tab");
+  if(tab){tab.classList.toggle("active",notificationType===key);tab.setAttribute("aria-selected",String(notificationType===key));}
+ });
  renderAlerts();
 }
 function renderAlerts(){
@@ -1015,20 +1043,25 @@ function renderAlerts(){
 
  const allAlerts=Array.isArray(db.alerts)?db.alerts.filter(Boolean):[];
  const stockAlerts=allAlerts.filter(isStockAlert);
- const priceAlerts=allAlerts.filter(x=>!isStockAlert(x));
+ const newProductAlerts=allAlerts.filter(x=>!!x.isNewProduct||/new api product|new product/i.test(String(x.type||"")));
+ const priceAlerts=allAlerts.filter(x=>!isStockAlert(x)&&!newProductAlerts.includes(x));
  const outCount=stockAlerts.filter(isOutOfStockAlert).length;
  const stockCount=$("stockAlertCount"),priceCount=$("priceAlertCount"),outBadge=$("outOfStockCount");
+ const newCount=$("newProductAlertCount");
  if(stockCount)stockCount.textContent=stockAlerts.filter(x=>!x.read).length+" unread";
  if(priceCount)priceCount.textContent=priceAlerts.filter(x=>!x.read).length+" unread";
+ if(newCount)newCount.textContent=newProductAlerts.filter(x=>!x.read).length+" unread";
  if(outBadge)outBadge.textContent=outCount;
 
- let items=notificationType==="price"?priceAlerts:stockAlerts;
+ let items=notificationType==="new"?newProductAlerts:(notificationType==="price"?priceAlerts:stockAlerts);
  const notificationQuery=($("notificationSearch")?.value||"").trim().toLowerCase();
  const productForAlert=x=>db.products.find(p=>String(p.id)===String(x.productId))||null;
- const mainProductName=x=>String(x.name||productForAlert(x)?.name||x.productName||x.mainProductName||"Unnamed product");
+ const mainProductName=x=>String(x.parentProductName||productForAlert(x)?.parentProductName||x.productName||x.mainProductName||productForAlert(x)?.name||x.name||"Unnamed product");
+ const denomination=x=>String(x.denominationName||productForAlert(x)?.denominationName||"").trim();
+ const fullProductName=x=>{const main=mainProductName(x),denom=denomination(x);return denom?main+" ("+denom+")":main;};
  if(notificationQuery){
   items=items.filter(x=>[
-   mainProductName(x),x.type,x.section,x.note,x.oldStatus,x.newStatus,x.status,
+   mainProductName(x),denomination(x),fullProductName(x),x.type,x.section,x.note,x.oldStatus,x.newStatus,x.status,
    x.value,x.old,x.currency,productForAlert(x)?.category,productForAlert(x)?.apiId
   ].some(v=>String(v??"").toLowerCase().includes(notificationQuery)));
  }
@@ -1044,29 +1077,36 @@ function renderAlerts(){
   const aid=String(x.alertId||x.id||"");
   const safeAid=esc(aid);
   const stock=isStockAlert(x);
+  const isNew=!!x.isNewProduct||/new api product|new product/i.test(String(x.type||""));
   const outOfStock=stock&&isOutOfStockAlert(x);
   const qty=x.value===null||x.value===undefined?"Not tracked":Number(x.value).toLocaleString();
   const priceUp=Number(x.value)>Number(x.old);
   const linkedProduct=productForAlert(x);
   const section=(x.section||linkedProduct?.type)==="game"?"GAME":(x.section||linkedProduct?.type)==="giftcard"?"GIFT CARD":"PRODUCT";
-  const title=esc(mainProductName(x));
-  const details=stock
-   ? `<p>Stock quantity: <strong>${x.old===null||x.old===undefined?"Not tracked":esc(x.old)} → ${esc(qty)}</strong></p>
-      <p>Status: <strong>${esc(x.oldStatus||"—")} → ${esc(x.newStatus||(outOfStock?"Out of Stock":"In Stock"))}</strong></p>`
-   : `<p>${esc(x.type||"Price update")}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p>
-      <p>Change: <strong>${Number(x.old)?(((Number(x.value)-Number(x.old))/Number(x.old))*100).toFixed(2):"—"}%</strong></p>`;
+  const title=esc(fullProductName(x));
+  const denom=denomination(x);
+  const details=isNew
+   ? `<p>Product notification: <strong>New product discovered in G2Bulk</strong></p>
+      <p>Supplier price: <strong>${cash(x.value,x.currency)}</strong></p>`
+   : stock
+    ? `<p>Stock quantity: <strong>${x.old===null||x.old===undefined?"Not tracked":esc(x.old)} → ${esc(qty)}</strong></p>
+       <p>Status: <strong>${esc(x.oldStatus||"—")} → ${esc(x.newStatus||(outOfStock?"Out of Stock":"In Stock"))}</strong></p>`
+    : `<p>${esc(x.type||"Price update")}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p>
+       <p>Change: <strong>${Number(x.old)?(((Number(x.value)-Number(x.old))/Number(x.old))*100).toFixed(2):"—"}%</strong></p>`;
   return `
-   <article class="alert ${x.read?"read":"unread"} ${outOfStock?"stock-out":""}">
+   <article class="alert ${x.read?"read":"unread"} ${outOfStock?"stock-out":""} ${isNew?"new-product-alert":""}">
     <div class="row">
      <label style="display:flex;align-items:center;gap:7px;margin:0;color:var(--text);flex:0 0 auto">
       <input class="notification-check" type="checkbox" value="${safeAid}" onchange="syncNotificationMaster()" style="width:auto;margin:0"> Select
      </label>
      <span class="badge">${section}</span>
-     ${stock
-      ? `<span class="stock-pill ${outOfStock?"out":"in"}">${outOfStock?"● OUT OF STOCK":"● IN STOCK"}</span>`
-      : `<span class="badge ${priceUp?"red":"green"}">${priceUp?"PRICE INCREASE":"PRICE DECREASE / UPDATE"}</span>`}
+     ${isNew
+      ? `<span class="new-product-badge">✦ NEW PRODUCT</span>`
+      : stock
+       ? `<span class="stock-pill ${outOfStock?"out":"in"}">${outOfStock?"● OUT OF STOCK":"● IN STOCK"}</span>`
+       : `<span class="badge ${priceUp?"red":"green"}">${priceUp?"PRICE INCREASE":"PRICE DECREASE / UPDATE"}</span>`}
      ${x.read?'<span class="badge">READ</span>':'<span class="badge orange">NEW</span>'}
-     <div class="main-product-name"><small>Main Product Name</small><strong>${title}</strong></div>
+     <div class="main-product-name"><small>Product name:</small><strong>${title}</strong></div>
     </div>
     ${details}
     <p>${date(x.date)}${x.note?" · "+esc(x.note):""}</p>
@@ -1075,7 +1115,7 @@ function renderAlerts(){
      <button class="danger" onclick="deleteNotification('${safeAid}')">Delete</button>
     </div>
    </article>`;
- }).join(""):`<div class="empty" style="grid-column:1/-1">No ${notificationType==="stock"?(stockStatusFilter==="out"?"out-of-stock":stockStatusFilter==="in"?"in-stock":"stock"):"price"} notifications${alertFilter==="all"?" yet":" matching this filter"}.</div>`;
+ }).join(""):`<div class="empty" style="grid-column:1/-1">No ${notificationType==="new"?"new product":notificationType==="stock"?(stockStatusFilter==="out"?"out-of-stock":stockStatusFilter==="in"?"in-stock":"stock"):"price"} notifications${alertFilter==="all"?" yet":" matching this filter"}.</div>`;
 
  syncNotificationMaster();
 }
@@ -1508,14 +1548,14 @@ function normaliseStock(item){
  if(item?.in_stock===true||item?.inStock===true||item?.available===true)return 1;
  return undefined; // undefined means API did not provide stock; preserve saved quantity
 }
-function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameCode,catalogueId,catalogueName,description,imageUrl},markup=0){
+function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameCode,catalogueId,catalogueName,description,imageUrl,parentProductName,denominationName},markup=0){
  const found=db.products.find(p=>p.apiSource==="g2bulk"&&String(p.apiId)===String(apiId))||db.products.find(p=>String(p.apiId||"")===String(apiId));
  const price=Number(supplier);
  if(!Number.isFinite(price)||price<0)return "skip";
  const when=now();
  if(found){
   if(Math.abs(Number(found.supplier)-price)>0.000001){const old=Number(found.supplier)||0;changeRecord(found,"Supplier Price",old,price,when,"G2Bulk live catalogue sync");found.supplier=price;found.updated=when;}
-  found.type=type;found.name=name;found.category=category||found.category||"Uncategorised";
+  found.type=type;found.name=name;found.parentProductName=parentProductName||found.parentProductName||name;found.denominationName=denominationName||found.denominationName||"";found.category=category||found.category||"Uncategorised";
   const previousStock=found.stock??null,previousStatus=found.status||"Active";
   if(stock!==undefined&&stock!==null)found.stock=Number(stock);found.faceValue=faceValue??found.faceValue;found.gameCode=gameCode??found.gameCode;
   found.catalogueId=catalogueId??found.catalogueId;found.catalogueName=catalogueName??found.catalogueName;
@@ -1526,6 +1566,7 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
    if(oldStock!==stock||oldStatus!==newStatus){
     found.stock=stock;found.status=newStatus;
     db.alerts.unshift({id:uid(),alertId:uid(),productId:found.id,section:type,name,
+     parentProductName:found.parentProductName||found.name,denominationName:found.denominationName||"",
      type:"Stock Updated",old:oldStock,value:stock,currency:found.currency||"USD",date:when,
      note:"Stock updated from G2Bulk catalogue",read:false,isStockUpdate:true,oldStatus,newStatus});
     if(newStatus==="Out of Stock"&&oldStatus!=="Out of Stock"){
@@ -1535,15 +1576,16 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
   }
   return "updated";
  }
- const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
+ const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,parentProductName:parentProductName||name,denominationName:denominationName||"",category:category||"Uncategorised",supplier:price,
   selling:Math.round(price*(1+(markup/100))*10000)/10000,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
   faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
   description:description??"",imageUrl:imageUrl??null,created:when,updated:when,isNewProduct:true,newProductAt:when};
  db.products.push(createdProduct);
  db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
+  parentProductName:createdProduct.parentProductName,denominationName:createdProduct.denominationName,
   type:"New API Product",old:0,value:price,currency:"USD",date:when,
   note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
- sendBrowserAlert("Gaming Pasal · NEW PRODUCT",name+" was discovered in G2Bulk and added to "+(type==="game"?"Games":"Gift Cards")+".","new-api-product-"+createdProduct.id);
+ sendBrowserAlert("Gaming Pasal · NEW PRODUCT",(createdProduct.parentProductName||name)+(createdProduct.denominationName?" · "+createdProduct.denominationName:"")+" was added to "+(type==="game"?"Games":"Gift Cards")+".","new-api-product-"+createdProduct.id);
  if(createdProduct.status==="Out of Stock"){
   sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" was added with Out of Stock status.","out-of-stock-"+createdProduct.id);
  }
@@ -1562,7 +1604,7 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
   const categoryMap=new Map(categories.map(c=>[String(c.id),c.title]));
   for(const item of products){
    const category=item.category_title||categoryMap.get(String(item.category_id))||"Gift Cards";
-   const result=makeApiProduct({type:"giftcard",apiId:"product:"+item.id,name:item.title||("Product "+item.id),category,supplier:item.unit_price??item.price??item.amount??item.selling_price,stock:normaliseStock(item),faceValue:item.face_value,description:item.description,imageUrl:item.image_url},markup);
+   const result=makeApiProduct({type:"giftcard",apiId:"product:"+item.id,name:item.title||("Product "+item.id),parentProductName:item.title||("Product "+item.id),denominationName:item.denomination_name||item.denomination||item.value_name||"",category,supplier:item.unit_price??item.price??item.amount??item.selling_price,stock:normaliseStock(item),faceValue:item.face_value,description:item.description,imageUrl:item.image_url},markup);
    if(result==="added")added++;else if(result==="updated")updated++;
    if(result!=="skip")cardRows++;
   }
@@ -1578,7 +1620,7 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
     const catData=await g2get("/v1/games/"+encodeURIComponent(game.code)+"/catalogue");
     const catalogues=apiArray(catData,"catalogues");
     for(const item of catalogues){
-     const result=makeApiProduct({type:"game",apiId:"game:"+game.code+":"+item.id,name:(game.name||game.code)+" - "+(item.name||("Pack "+item.id)),category:game.name||"Games",supplier:item.amount??item.unit_price??item.price??item.supplier_price,stock:normaliseStock(item),gameCode:game.code,catalogueId:item.id,catalogueName:item.name,imageUrl:game.image_url},markup);
+     const result=makeApiProduct({type:"game",apiId:"game:"+game.code+":"+item.id,name:(game.name||game.code)+" - "+(item.name||("Pack "+item.id)),parentProductName:game.name||game.code,denominationName:item.name||("Pack "+item.id),category:game.name||"Games",supplier:item.amount??item.unit_price??item.price??item.supplier_price,stock:normaliseStock(item),gameCode:game.code,catalogueId:item.id,catalogueName:item.name,imageUrl:game.image_url},markup);
      if(result==="added")added++;else if(result==="updated")updated++;
      if(result!=="skip")gameRows++;
     }
@@ -1733,9 +1775,41 @@ async function copyG2BulkServers(){
 }
 
 
+// New products discovered in the last 24 hours — dashboard list + clipboard export.
+function getNewProducts24h(){
+ const cutoff=Date.now()-24*60*60*1000;
+ return db.products.filter(p=>p.isNewProduct&&p.newProductAt&&new Date(p.newProductAt).getTime()>=cutoff)
+  .sort((a,b)=>new Date(b.newProductAt)-new Date(a.newProductAt));
+}
+function renderDashboardNewProducts(){
+ const box=$("dashboardNewProducts"),count=$("dashboardNewProductCount");if(!box)return;
+ const items=getNewProducts24h();if(count)count.textContent=items.length+" new · 24h";
+ box.innerHTML=items.length?items.map(p=>`<article class="new-product-item">
+  <span class="new-product-badge">✦ NEW · 24 HOURS</span>
+  <strong>${esc(p.parentProductName||p.name||"Unnamed product")}</strong>
+  ${p.denominationName?`<small>Denomination: <b>${esc(p.denominationName)}</b></small>`:""}
+  <small>${p.type==="game"?"🎮 Game":"🎁 Gift Card"} · API ID: ${esc(p.apiId||"—")}</small>
+  <small>Added: ${date(p.newProductAt)}</small>
+ </article>`).join(""):'<div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours. New G2Bulk items will appear here automatically.</div>';
+}
+async function copyNewProducts24h(){
+ const items=getNewProducts24h();if(!items.length)return toast("No new products to copy in the last 24 hours");
+ const lines=items.map(p=>{
+  const main=p.parentProductName||p.name||"Unnamed product";
+  return p.denominationName?`${main} (${p.denominationName})`:main;
+ });
+ const value=[...new Set(lines)].join("\n");
+ try{
+  if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(value);
+  else{const area=document.createElement("textarea");area.value=value;area.style.position="fixed";area.style.opacity="0";document.body.appendChild(area);area.select();const ok=document.execCommand("copy");area.remove();if(!ok)throw new Error("Clipboard unavailable");}
+  toast(items.length+" new product name(s) copied");
+ }catch(e){toast("Copy was blocked by the browser. Please allow clipboard access.");}
+}
+
 // Render
 function renderAll(){
- const highlighted=db.products.filter(p=>p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000).length;
+ const highlighted=getNewProducts24h().length;
+ renderDashboardNewProducts();
  if($("apiNewHighlightCount"))$("apiNewHighlightCount").textContent=highlighted+" highlighted";
  $("totalGames").textContent=db.products.filter(x=>x.type==="game").length;
  $("totalCards").textContent=db.products.filter(x=>x.type==="giftcard").length;
