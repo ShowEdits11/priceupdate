@@ -377,7 +377,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
    <button onclick="page('games')">View Games</button>
    <button onclick="page('giftcards')">View Gift Cards</button>
   </div>
-  \1
+  <div class="alert" id="apiImportStatus">Ready to connect to G2Bulk and import products.</div>
    <div class="alert" style="border-left:3px solid var(--green)">
     <strong>New product discovery is enabled.</strong>
     <div class="muted">When a product appears in the G2Bulk catalogue, its API name is saved into the correct Games or Gift Cards section and a notification is created. Existing selling prices are preserved. Google Sheets is optional for this feature.</div>
@@ -512,7 +512,7 @@ function pushCloudDatabase(){
  if(!cloudBackendUrl)return;
  const payload=JSON.stringify({action:"save",database:db});
  fetch(cloudBackendUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:payload,keepalive:true})
-  .then(()=>{$("cloudStatus").textContent="Cloud save sent · "+db.products.length+" products. Use Sync Now on another device to load them."})
+  .then(()=>{$("cloudStatus").textContent="Cloud save request sent · "+db.products.length+" products. Run Sync Now to verify the saved data."})
   .catch(e=>{$("cloudStatus").textContent="Cloud save failed: "+e.message});
 }
 
@@ -969,8 +969,14 @@ async function g2Request(path,options={}){
 async function g2get(path){return g2Request(path,{method:"GET"})}
 async function g2post(path,body){return g2Request(path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)})}
 function apiArray(data,key){
- const candidates=[data?.[key],data?.data?.[key],data?.result?.[key],data?.data,data?.result,data?.items,data?.products,data?.games,data?.catalogues];
+ const candidates=[data?.[key],data?.data?.[key],data?.result?.[key],data?.payload?.[key],data?.data,data?.result,data?.payload,data?.items,data?.products,data?.games,data?.catalogues];
  for(const v of candidates)if(Array.isArray(v))return v;
+ const queue=[data],seen=new Set();
+ while(queue.length){const v=queue.shift();if(!v||typeof v!=="object"||seen.has(v))continue;seen.add(v);
+  if(Array.isArray(v)){if(v.length&&v.every(x=>x&&typeof x==="object"))return v;continue;}
+  if(Array.isArray(v[key]))return v[key];
+  Object.values(v).forEach(x=>{if(x&&typeof x==="object")queue.push(x)});
+ }
  return [];
 }
 function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameCode,catalogueId,catalogueName,description,imageUrl},markup=0){
@@ -1013,7 +1019,7 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
   const categoryMap=new Map(categories.map(c=>[String(c.id),c.title]));
   for(const item of products){
    const category=item.category_title||categoryMap.get(String(item.category_id))||"Gift Cards";
-   const result=makeApiProduct({type:"giftcard",apiId:"product:"+item.id,name:item.title||("Product "+item.id),category,supplier:item.unit_price,stock:item.stock,faceValue:item.face_value,description:item.description,imageUrl:item.image_url},markup);
+   const result=makeApiProduct({type:"giftcard",apiId:"product:"+item.id,name:item.title||("Product "+item.id),category,supplier:item.unit_price??item.price??item.amount??item.selling_price,stock:item.stock,faceValue:item.face_value,description:item.description,imageUrl:item.image_url},markup);
    if(result==="added")added++;else if(result==="updated")updated++;
    if(result!=="skip")cardRows++;
   }
@@ -1029,7 +1035,7 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
     const catData=await g2get("/v1/games/"+encodeURIComponent(game.code)+"/catalogue");
     const catalogues=apiArray(catData,"catalogues");
     for(const item of catalogues){
-     const result=makeApiProduct({type:"game",apiId:"game:"+game.code+":"+item.id,name:(game.name||game.code)+" - "+(item.name||("Pack "+item.id)),category:game.name||"Games",supplier:item.amount,gameCode:game.code,catalogueId:item.id,catalogueName:item.name,imageUrl:game.image_url},markup);
+     const result=makeApiProduct({type:"game",apiId:"game:"+game.code+":"+item.id,name:(game.name||game.code)+" - "+(item.name||("Pack "+item.id)),category:game.name||"Games",supplier:item.amount??item.unit_price??item.price??item.supplier_price,gameCode:game.code,catalogueId:item.id,catalogueName:item.name,imageUrl:game.image_url},markup);
      if(result==="added")added++;else if(result==="updated")updated++;
      if(result!=="skip")gameRows++;
     }
@@ -1082,7 +1088,7 @@ async function searchG2BulkProducts(){
  try{
   if(mode==="all"||mode==="giftcard"){
    const d=await g2get("/v1/products");
-   for(const x of apiArray(d,"products"))if((x.title||"").toLowerCase().includes(q)||(x.category_title||"").toLowerCase().includes(q))matches.push({type:"giftcard",apiId:"product:"+x.id,name:x.title,category:x.category_title||"Gift Cards",price:x.unit_price,stock:x.stock,item:x});
+   for(const x of apiArray(d,"products"))if((x.title||"").toLowerCase().includes(q)||(x.category_title||"").toLowerCase().includes(q))matches.push({type:"giftcard",apiId:"product:"+x.id,name:x.title,category:x.category_title||"Gift Cards",price:x.unit_price??x.price??x.amount??x.selling_price,stock:x.stock,item:x});
   }
   if(mode==="all"||mode==="game"){
    const d=await g2get("/v1/games");g2GamesCache=apiArray(d,"games");
@@ -1162,7 +1168,7 @@ function saveSheetSettings(){
  sheetSettings={url,interval:Math.max(1,Number($("sheetInterval").value)||15),priceField:$("sheetPriceField").value.trim()||"supplierPrice"};
  localStorage.setItem(KEY+"_sheet",JSON.stringify(sheetSettings));
  if(sheetMonitorTimer){clearInterval(sheetMonitorTimer);sheetMonitorTimer=null;}
- if(sheetSettings.url)startSheetMonitor(false);
+ if(sheetSettings.url){startSheetMonitor(false);setTimeout(()=>checkGoogleSheet(false),1200);}
  $("sheetStatus").textContent=sheetSettings.url?"Settings saved. Ready to check the Google Sheet.":"Google Sheet URL cleared.";
  updateSheetMonitorButton();toast("Google Sheet settings saved");
 }
@@ -1185,28 +1191,34 @@ function startSheetMonitor(runNow){
 }
 function fetchSheetJsonp(url){
  return new Promise((resolve,reject)=>{
+  let parsed;try{parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error("HTTPS required");}catch(e){reject(new Error("Invalid Apps Script URL: "+e.message));return;}
   const callback="gpSheetCallback_"+uid().replace(/[^a-zA-Z0-9_]/g,"");
   const script=document.createElement("script");let finished=false;
   const cleanup=()=>{if(finished)return;finished=true;try{delete window[callback]}catch(e){window[callback]=undefined}script.remove();};
-  const timer=setTimeout(()=>{cleanup();reject(new Error("Google Sheet request timed out"))},25000);
-  window[callback]=(data)=>{clearTimeout(timer);cleanup();if(data&&data.error)reject(new Error(String(data.error)));else resolve(data);};
-  script.onerror=()=>{clearTimeout(timer);cleanup();reject(new Error("Could not load Google Sheet response. Check deployment access and URL."));};
-  script.src=url+(url.includes("?")?"&":"?")+"callback="+encodeURIComponent(callback)+"&t="+Date.now();
-  document.head.appendChild(script);
+  const timer=setTimeout(()=>{cleanup();reject(new Error("Timed out. Apps Script must return JSONP using the callback query parameter."))},30000);
+  window[callback]=data=>{clearTimeout(timer);cleanup();if(data?.success===false||data?.error)reject(new Error(String(data.error||data.message||"Apps Script error")));else resolve(data);};
+  parsed.searchParams.set("callback",callback);parsed.searchParams.set("_",String(Date.now()));
+  script.onerror=()=>{clearTimeout(timer);cleanup();reject(new Error("Apps Script did not return JSONP. Deploy as Web App, Execute as Me, access Anyone, and ensure doGet supports callback."));};
+  script.src=parsed.toString();document.head.appendChild(script);
  });
+}
+function sheetRowsFromResponse(data){
+ if(Array.isArray(data))return data;
+ for(const v of [data?.rows,data?.data?.rows,data?.data,data?.products,data?.result?.rows,data?.result,data?.values])if(Array.isArray(v))return v;
+ return [];
 }
 async function checkGoogleSheet(showToast){
  if(sheetCheckBusy)return;
  if(!sheetSettings.url){if(showToast)toast("Connect a Google Sheet first");return;}
  sheetCheckBusy=true;$("sheetStatus").textContent="Checking Google Sheet prices…";
  try{
-  const data=await fetchSheetJsonp(sheetSettings.url);
-  const rows=Array.isArray(data)?data:(Array.isArray(data.rows)?data.rows:[]);
-  if(!rows.length)throw new Error("No product rows returned. Check sheet headers and data.");
+  const data=await fetchSheetJsonp(sheetSettings.url),rows=sheetRowsFromResponse(data);
+  if(!rows.length)throw new Error("No rows returned. Apps Script must return {rows:[...]} with product data.");
   let matched=0,changed=0,unmatched=0,invalid=0;
   const priceField=sheetSettings.priceField||"supplierPrice",when=now();
   rows.forEach(row=>{
-   const rawPrice=row[priceField]??row.supplier_price??row.price;
+   if(!row||typeof row!=="object"){invalid++;return;}
+   const rawPrice=row[priceField]??row.supplierPrice??row.supplier_price??row.price;
    const price=Number(String(rawPrice??"").replace(/[^0-9.-]/g,""));
    if(rawPrice===undefined||rawPrice===null||String(rawPrice).trim()===""||!Number.isFinite(price)||price<0){invalid++;return;}
    const apiId=row.apiId??row.api_id??row.productId??row.product_id;
@@ -1214,24 +1226,18 @@ async function checkGoogleSheet(showToast){
    const rawType=String(row.type??row.section??"").toLowerCase().trim();
    const type=rawType.includes("gift")||rawType==="card"?"giftcard":rawType.includes("game")?"game":"";
    let product=null;
-   if(apiId!==undefined&&apiId!==null&&String(apiId).trim())
-    product=db.products.find(p=>p.apiId!==undefined&&String(p.apiId)===String(apiId).trim()&&(!type||p.type===type));
+   if(apiId!==undefined&&apiId!==null&&String(apiId).trim())product=db.products.find(p=>p.apiId!==undefined&&String(p.apiId)===String(apiId).trim()&&(!type||p.type===type));
    if(!product&&name)product=db.products.find(p=>p.name.trim().toLowerCase()===name.toLowerCase()&&(!type||p.type===type));
-   if(!product){unmatched++;return;}
-   matched++;
+   if(!product){unmatched++;return;}matched++;
    const currency=String(row.currency||product.currency||"USD").toUpperCase();
    if(Math.abs(Number(product.supplier)-price)>0.000001){
     const old=Number(product.supplier)||0,oldCurrency=product.currency||currency;
-    product.currency=currency;
-    changeRecord(product,"Supplier Price",old,price,when,"Google Sheets automatic price update");
+    product.currency=currency;changeRecord(product,"Supplier Price",old,price,when,"Google Sheets automatic price update");
     product.supplier=price;product.updated=when;changed++;
-    if("Notification" in window&&Notification.permission==="granted"){
-     try{new Notification("Gaming Pasal · Supplier price changed",{body:product.name+": "+cash(old,oldCurrency)+" → "+cash(price,currency),tag:"gp-sheet-"+product.id});}catch(e){}
-    }
+    if("Notification" in window&&Notification.permission==="granted")try{new Notification("Gaming Pasal · Supplier price changed",{body:product.name+": "+cash(old,oldCurrency)+" → "+cash(price,currency),tag:"gp-sheet-"+product.id})}catch(e){}
    }
   });
-  save();
-  $("sheetStatus").textContent="Last checked "+date(when)+" · Sheet rows: "+rows.length+" · Matched: "+matched+" · Price changes: "+changed+" · Unmatched: "+unmatched+" · Invalid rows: "+invalid+".";
+  save();$("sheetStatus").textContent="Last checked "+date(when)+" · Sheet rows: "+rows.length+" · Matched: "+matched+" · Price changes: "+changed+" · Unmatched: "+unmatched+" · Invalid rows: "+invalid+".";
   if(showToast)toast("Google Sheet check complete · "+changed+" price change(s)");
  }catch(e){$("sheetStatus").textContent="Google Sheet check failed: "+e.message;if(showToast)toast("Sheet check failed: "+e.message);}
  finally{sheetCheckBusy=false;}
@@ -1252,7 +1258,7 @@ updateProductOptions();
 initSheetSettings();
 if($("cloudBackendUrl"))$("cloudBackendUrl").value=cloudBackendUrl;
 if(cloudBackendUrl)syncCloudNow();
-if(sheetSettings.url)startSheetMonitor(false);
+if(sheetSettings.url){startSheetMonitor(false);setTimeout(()=>checkGoogleSheet(false),1200);}
 if(apiSettings.url)startPriceMonitor(false);
 // Load game names in the background for the searchable Server Name Responder.
 loadG2GameNames();
