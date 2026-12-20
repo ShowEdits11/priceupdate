@@ -363,11 +363,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
    <button onclick="page('games')">View Games</button>
    <button onclick="page('giftcards')">View Gift Cards</button>
   </div>
-  \1
-   <div class="alert" style="border-left:3px solid var(--green)">
-    <strong>New product discovery is enabled.</strong>
-    <div class="muted">When a product appears in the G2Bulk catalogue, its API name is saved into the correct Games or Gift Cards section and a notification is created. Existing selling prices are preserved. Google Sheets is optional for this feature.</div>
-   </div>
+  <div class="alert" id="apiImportStatus">Ready. Click Fetch API & Import Products to retrieve the latest catalogue and prices.</div>
   <div class="glass" style="margin-top:16px;background:#ffffff05">
    <h3>Search Live API Products</h3>
    <p class="muted">Search by product name, game name, denomination or gift-card title. Matching live products are imported into the correct Games or Gift Cards section.</p>
@@ -688,11 +684,10 @@ function renderAlerts(){
  <div class="alert ${x.read?"read":"unread"}">
   <div class="row"><strong>${esc(x.name)}</strong>
    <span class="badge">${x.section==="game"?"GAME":"GIFT CARD"}</span>
-   <span class="badge ${x.isNewProduct?"green":(x.value>x.old?"red":"green")}">${x.isNewProduct?"NEW API PRODUCT":(x.value>x.old?"PRICE INCREASE":"PRICE DECREASE")}</span>
+   <span class="badge ${x.value>x.old?"red":"green"}">${x.value>x.old?"PRICE INCREASE":"PRICE DECREASE"}</span>
   </div>
-  ${x.isNewProduct
-   ? `<p>New product detected · Supplier price: <strong>${cash(x.value,x.currency)}</strong></p>`
-   : `<p>${esc(x.type)}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p><p>Change: ${x.old?((x.value-x.old)/x.old*100).toFixed(2):"0.00"}%</p>`}
+  <p>${esc(x.type)}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p>
+  <p>Change: ${x.old?((x.value-x.old)/x.old*100).toFixed(2):"0.00"}%</p>
   <p>${date(x.date)} · ${esc(x.note)}</p>
   <button onclick="markRead('${x.alertId}')">${x.read?"✓ Read":"Mark as Read"}</button>
  </div>`).join(""):'<div class="empty">No notifications.</div>';
@@ -912,17 +907,10 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
   if(stock===0)found.status="Out of Stock";else if(found.status==="Out of Stock"&&stock!==undefined)found.status="Active";
   return "updated";
  }
- const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
+ db.products.push({id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
   selling:Math.round(price*(1+(markup/100))*10000)/10000,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
   faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
-  description:description??"",imageUrl:imageUrl??null,created:when,updated:when};
- db.products.push(createdProduct);
- db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
-  type:"New API Product",old:0,value:price,currency:"USD",date:when,
-  note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
- if("Notification" in window&&Notification.permission==="granted"){
-  try{new Notification("Gaming Pasal · New API product",{body:name+" · "+cash(price,"USD")});}catch(e){}
- }
+  description:description??"",imageUrl:imageUrl??null,created:when,updated:when});
  return "added";
 }
 function setImportStats(gameRows,cardRows,added,updated){
@@ -971,18 +959,12 @@ async function importG2BulkCatalog(){
  const mode=$("apiImportType").value,markup=Number($("apiMarkup").value)||0;
  if(markup<0||markup>1000){toast("Markup must be between 0 and 1000%");if(btn)btn.disabled=false;return}
  try{
-  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
   const result=await fetchG2Catalogues(mode,markup,msg=>$("apiImportStatus").textContent=msg);
-  const newlyAdded=db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
   save();
-  const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,
-   ...(newlyAdded.length?["NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name)]:["New product names: none detected"]),
-   "Finished: "+date(now())];
+  const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,"Finished: "+date(now())];
   if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
   $("apiImportLog").textContent=log.join("\n");
-  $("apiImportStatus").textContent="Import finished · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+
-   (newlyAdded.length?" · New product names listed in Last Import Summary and Notifications":" · No newly added product names")+
-   (result.errors.length?" · "+result.errors.length+" catalogue warning(s)":"");
+  $("apiImportStatus").textContent="Import finished · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+(result.errors.length?" · "+result.errors.length+" catalogue warning(s)":"");
   toast("G2Bulk sync complete · "+result.added+" new · "+result.updated+" updated");
  }catch(err){
   $("apiImportStatus").textContent="Import failed: "+err.message+". If this mentions CORS, use a server-side proxy; browser JavaScript cannot bypass CORS.";
@@ -1020,17 +1002,14 @@ async function searchG2BulkProducts(){
    }
   }
   const unique=[...new Map(matches.map(x=>[x.apiId,x])).values()];
-  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
   let added=0,updated=0;
   for(const m of unique){
    const r=m.type==="game"?makeApiProduct({type:"game",apiId:m.apiId,name:m.name,category:m.category,supplier:m.price,gameCode:m.game.code,catalogueId:m.item.id,catalogueName:m.item.name,imageUrl:m.game.image_url}):makeApiProduct({type:"giftcard",apiId:m.apiId,name:m.name,category:m.category,supplier:m.price,stock:m.item.stock,faceValue:m.item.face_value,description:m.item.description,imageUrl:m.item.image_url});
    if(r==="added")added++;if(r==="updated")updated++;
   }
-  const newlyAdded=unique.filter(x=>!previousIds.has(String(x.apiId)));
   if(unique.length)save();
-  $("apiSearchRows").innerHTML=unique.length?unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong>${!previousIds.has(String(x.apiId))?' <span class="badge green">NEW</span>':''}</td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
-  $("apiSearchStatus").textContent="Found "+unique.length+" live match(es) · Imported new: "+added+" · Updated: "+updated+
-   (newlyAdded.length?" · NEW: "+newlyAdded.map(x=>x.name).join("; "):"")+(errors.length?" · Catalogue errors: "+errors.length:"");
+  $("apiSearchRows").innerHTML=unique.length?unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong></td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
+  $("apiSearchStatus").textContent="Found "+unique.length+" live match(es) · Imported new: "+added+" · Updated: "+updated+(errors.length?" · Catalogue errors: "+errors.length:"");
   if(errors.length)$("apiImportLog").textContent="Search warnings:\n"+errors.join("\n");
  }catch(e){$("apiSearchStatus").textContent="Search failed: "+e.message}
  finally{btn.disabled=false}
