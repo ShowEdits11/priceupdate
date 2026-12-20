@@ -274,8 +274,17 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
    <button onclick="alertFilter='unread';renderAll()">Unread</button>
    <button onclick="alertFilter='read';renderAll()">Read</button>
    <button onclick="markAll()">Mark All Read</button>
+   <button onclick="selectAllNotifications()">Select All Visible</button>
+   <button onclick="clearNotificationSelection()">Clear Selection</button>
+   <button class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
+   <button class="danger" onclick="deleteReadNotifications()">Delete Read</button>
+   <button class="danger" onclick="deleteAllNotifications()">Delete All</button>
    <button onclick="enableNotifications()">Enable Browser Alerts</button>
   </div>
+  <label class="muted" style="display:flex;align-items:center;gap:8px">
+   <input id="notificationMaster" type="checkbox" style="width:auto;margin:0" onchange="toggleAllVisibleNotifications(this.checked)">
+   Select all notifications currently shown
+  </label>
   <div id="alerts"></div>
  </div>
 </section>
@@ -340,11 +349,18 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
   </div>
   <div class="actions">
    <button class="primary" onclick="saveSheetSettings()">Save Google Sheet Settings</button>
+   <button onclick="createSheetHeaders()">Auto Create / Repair Sheet Headers</button>
    <button onclick="checkGoogleSheet(true)">Check Sheet Now</button>
    <button onclick="toggleSheetMonitor()" id="sheetMonitorButton">Start Monitoring</button>
    <button onclick="enableNotifications()">Enable Browser Alerts</button>
   </div>
   <div class="alert" id="sheetStatus">Google Sheet is not connected yet.</div>
+  <div class="alert">
+   <strong>Automatic Google Sheet setup</strong>
+   <p class="muted">Deploy the companion Apps Script below as a Web App. The Auto Create button creates a Products tab and the required header row if they are missing. It does not overwrite existing product rows.</p>
+   <button onclick="downloadAppsScript()">Download Apps Script Setup Code</button>
+   <button onclick="copyAppsScript()">Copy Apps Script Setup Code</button>
+  </div>
   <p class="muted">Required sheet headers: <b>type, apiId, name, category, supplierPrice, currency</b>. Type must be <b>game</b> or <b>giftcard</b>. Match by apiId first, then exact product name. Only supplier prices are updated automatically; selling prices remain unchanged.</p>
   <p class="muted">The dashboard must remain open for browser checks and browser notifications. See the accompanying Apps Script file for setup.</p>
  </div>
@@ -757,6 +773,28 @@ function deleteAllNotifications(){
  if(!confirm("Delete ALL "+db.alerts.length+" notifications? This cannot be undone."))return;
  db.alerts=[];save();toast("All notifications deleted");
 }
+function visibleNotifications(){
+ let items=db.alerts;
+ if(alertFilter==="read")items=items.filter(x=>x.read);
+ if(alertFilter==="unread")items=items.filter(x=>!x.read);
+ return items;
+}
+function selectAllNotifications(){
+ document.querySelectorAll("#alerts .notification-check").forEach(x=>x.checked=true);
+ const master=$("notificationMaster");if(master)master.checked=true;
+}
+function clearNotificationSelection(){
+ document.querySelectorAll("#alerts .notification-check").forEach(x=>x.checked=false);
+ const master=$("notificationMaster");if(master)master.checked=false;
+}
+function toggleAllVisibleNotifications(on){
+ document.querySelectorAll("#alerts .notification-check").forEach(x=>x.checked=!!on);
+}
+function syncNotificationMaster(){
+ const boxes=[...document.querySelectorAll("#alerts .notification-check")];
+ const master=$("notificationMaster");
+ if(master){master.checked=boxes.length>0&&boxes.every(x=>x.checked);master.indeterminate=boxes.some(x=>x.checked)&&!master.checked;}
+}
 function enableNotifications(){
  if(!("Notification" in window))return toast("Notifications unavailable");
  Notification.requestPermission().then(x=>toast("Notification permission: "+x));
@@ -772,7 +810,7 @@ function renderAlerts(){
   <div class="alert ${x.read?"read":"unread"}">
    <div class="row">
     <label style="display:flex;align-items:center;gap:7px;margin:0;color:var(--text)">
-     <input class="notification-check" type="checkbox" value="${safeAid}" style="width:auto;margin:0"> Select
+     <input class="notification-check" type="checkbox" value="${safeAid}" onchange="syncNotificationMaster()" style="width:auto;margin:0"> Select
     </label>
     <strong>${esc(x.name)}</strong>
     <span class="badge">${x.section==="game"?"GAME":"GIFT CARD"}</span>
@@ -788,6 +826,7 @@ function renderAlerts(){
    </div>
   </div>`;
  }).join(""):'<div class="empty">No notifications.</div>';
+ syncNotificationMaster();
 }
 
 // History
@@ -1226,7 +1265,7 @@ function startSheetMonitor(runNow){
  $("sheetStatus").textContent="Monitoring active · checking every "+minutes+" minutes.";
  if(runNow)checkGoogleSheet(true);
 }
-function fetchSheetJsonp(url){
+function fetchSheetJsonp(url,extraParams={}){
  return new Promise((resolve,reject)=>{
   let parsed;try{parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error("HTTPS required");}catch(e){reject(new Error("Invalid Apps Script URL: "+e.message));return;}
   const callback="gpSheetCallback_"+uid().replace(/[^a-zA-Z0-9_]/g,"");
@@ -1235,9 +1274,104 @@ function fetchSheetJsonp(url){
   const timer=setTimeout(()=>{cleanup();reject(new Error("Timed out. Apps Script must return JSONP using the callback query parameter."))},30000);
   window[callback]=data=>{clearTimeout(timer);cleanup();if(data?.success===false||data?.error)reject(new Error(String(data.error||data.message||"Apps Script error")));else resolve(data);};
   parsed.searchParams.set("callback",callback);parsed.searchParams.set("_",String(Date.now()));
+  Object.entries(extraParams).forEach(([k,v])=>parsed.searchParams.set(k,String(v)));
   script.onerror=()=>{clearTimeout(timer);cleanup();reject(new Error("Apps Script did not return JSONP. Deploy as Web App, Execute as Me, access Anyone, and ensure doGet supports callback."));};
   script.src=parsed.toString();document.head.appendChild(script);
  });
+}
+async function createSheetHeaders(){
+ if(!sheetSettings.url){
+  const entered=$("sheetEndpoint").value.trim();
+  if(!entered)return toast("Enter and save your Apps Script Web App URL first");
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(entered))return toast("Enter a valid Apps Script /exec URL");
+  sheetSettings.url=entered;
+ }
+ $("sheetStatus").textContent="Creating or checking the Products sheet and required headers…";
+ try{
+  const result=await fetchSheetJsonp(sheetSettings.url,{action:"setup"});
+  if(result?.success===false)throw new Error(result.error||"Sheet setup failed");
+  $("sheetStatus").textContent=result.message||"Products sheet and required headers are ready. Existing rows were preserved.";
+  toast("Google Sheet headers created / verified");
+ }catch(e){
+  $("sheetStatus").textContent="Automatic sheet setup failed: "+e.message+" · Confirm that the companion Apps Script is deployed and supports action=setup.";
+  toast("Sheet setup failed: "+e.message);
+ }
+}
+const APPS_SCRIPT_SOURCE = `/**
+ * Gaming Pasal — Google Sheets supplier price monitor
+ * Bind this script to the target Google Spreadsheet (Extensions > Apps Script).
+ * Deploy: Deploy > New deployment > Web app > Execute as Me > Anyone.
+ */
+const GP_SHEET_NAME = "Products";
+const GP_HEADERS = ["type","apiId","name","category","supplierPrice","currency"];
+
+function doGet(e) {
+  const params = (e && e.parameter) || {};
+  const callback = String(params.callback || "");
+  let result;
+  try {
+    const sheet = getOrCreateProductsSheet_();
+    if (params.action === "setup") {
+      result = {success:true,message:"Products tab and headers verified: " + GP_HEADERS.join(", ")};
+    } else {
+      const values = sheet.getDataRange().getValues();
+      const headers = (values.shift() || []).map(String);
+      const rows = values.filter(row => row.some(v => String(v).trim() !== ""))
+        .map(row => Object.fromEntries(headers.map((h,i) => [h, row[i] == null ? "" : row[i]])));
+      result = {success:true,rows:rows};
+    }
+  } catch (err) {
+    result = {success:false,error:String(err && err.message || err)};
+  }
+  const json = JSON.stringify(result);
+  if (callback) {
+    if (!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
+      return ContentService.createTextOutput("Invalid callback");
+    }
+    return ContentService.createTextOutput(callback + "(" + json + ");")
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(json)
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateProductsSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error("No active spreadsheet. Open Apps Script from the target Google Sheet.");
+  let sheet = ss.getSheetByName(GP_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(GP_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1,1,1,GP_HEADERS.length).setValues([GP_HEADERS]);
+    sheet.setFrozenRows(1);
+    sheet.getRange(1,1,1,GP_HEADERS.length).setFontWeight("bold");
+    sheet.autoResizeColumns(1, GP_HEADERS.length);
+    return sheet;
+  }
+  const existing = sheet.getRange(1,1,1,Math.max(sheet.getLastColumn(),GP_HEADERS.length)).getValues()[0].map(v => String(v).trim());
+  const missing = GP_HEADERS.filter(h => !existing.includes(h));
+  if (missing.length) {
+    const start = sheet.getLastColumn() + 1;
+    sheet.getRange(1,start,1,missing.length).setValues([missing]);
+  }
+  sheet.setFrozenRows(1);
+  return sheet;
+}
+
+/** Run manually from Apps Script editor if you want to create headers before deployment. */
+function setupGamingPasalSheet() {
+  const sheet = getOrCreateProductsSheet_();
+  Logger.log("Ready: " + sheet.getName() + " / " + GP_HEADERS.join(", "));
+}
+`;
+function downloadAppsScript(){
+ const blob=new Blob([APPS_SCRIPT_SOURCE],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="Gaming-Pasal-Google-Sheets.gs";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+async function copyAppsScript(){
+ try{await navigator.clipboard.writeText(APPS_SCRIPT_SOURCE);toast("Apps Script code copied");}
+ catch(e){toast("Clipboard unavailable. Use Download Apps Script Setup Code.");}
 }
 function normalizeSheetRows(input){
  if(!Array.isArray(input)||!input.length)return [];
@@ -1339,7 +1473,9 @@ loadG2GameNames();
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
  "resetDB","saveSheetSettings","checkGoogleSheet","toggleSheetMonitor","saveCloudBackend","syncCloudNow","importG2BulkCatalog",
  "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
- "getG2BulkServers","copyG2BulkServers"
+ "getG2BulkServers","copyG2BulkServers","selectAllNotifications","clearNotificationSelection",
+ "toggleAllVisibleNotifications","syncNotificationMaster","deleteSelectedNotifications",
+ "deleteReadNotifications","deleteAllNotifications","createSheetHeaders","downloadAppsScript","copyAppsScript"
 ].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
 
 // Show unexpected JavaScript errors instead of leaving controls apparently unresponsive.
