@@ -312,6 +312,20 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
  </div>
 
  <div class="glass" style="margin-top:16px">
+  <div class="glass" style="margin-top:16px">
+   <h2>☁️ Cloud Database & API Proxy</h2>
+   <p class="muted">Connect the companion Apps Script backend so GitHub Pages and your local browser use the same product database. It also proxies G2Bulk requests to avoid browser CORS restrictions.</p>
+   <label>Google Apps Script Backend URL
+    <input id="cloudBackendUrl" type="url" placeholder="https://script.google.com/macros/s/DEPLOYMENT_ID/exec">
+   </label>
+   <div class="actions">
+    <button class="primary" onclick="saveCloudBackend()">Save & Connect Cloud</button>
+    <button onclick="syncCloudNow()">Sync Now</button>
+   </div>
+   <div class="alert" id="cloudStatus">Cloud database is not connected. Deploy the companion Apps Script and paste its Web App URL here.</div>
+   <p class="muted">After connecting, product edits and API imports are uploaded to the shared Google Sheets database. Open the same GitHub Pages site on another browser to load the shared products.</p>
+  </div>
+
   <h2>📊 Google Sheets Price Monitor</h2>
   <p class="muted">Connect a Google Sheet containing product supplier prices. The dashboard checks it every 15 minutes and creates notifications whenever a matched price changes.</p>
   <label>Google Apps Script Web App URL
@@ -363,7 +377,11 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
    <button onclick="page('games')">View Games</button>
    <button onclick="page('giftcards')">View Gift Cards</button>
   </div>
-  <div class="alert" id="apiImportStatus">Ready. Click Fetch API & Import Products to retrieve the latest catalogue and prices.</div>
+  \1
+   <div class="alert" style="border-left:3px solid var(--green)">
+    <strong>New product discovery is enabled.</strong>
+    <div class="muted">When a product appears in the G2Bulk catalogue, its API name is saved into the correct Games or Gift Cards section and a notification is created. Existing selling prices are preserved. Google Sheets is optional for this feature.</div>
+   </div>
   <div class="glass" style="margin-top:16px;background:#ffffff05">
    <h3>Search Live API Products</h3>
    <p class="muted">Search by product name, game name, denomination or gift-card title. Matching live products are imported into the correct Games or Gift Cards section.</p>
@@ -443,6 +461,8 @@ let alertFilter="all";
 let priceMonitorTimer=null;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
 let sheetSettings={url:"https://script.google.com/macros/s/AKfycbxbTzgMnqMV0_Xk3NrRNo_B8M7gNmOZGISgmSW_uMIlQczspWZuQqi7WkwW0YkHKDYkVg/exec",interval:15,priceField:"supplierPrice"};
+let cloudBackendUrl=localStorage.getItem(KEY+"_cloud")||"";
+let cloudSyncBusy=false;
 let sheetMonitorTimer=null;
 let sheetCheckBusy=false;
 const $=id=>document.getElementById(id);
@@ -457,6 +477,44 @@ function date(v){
 function cash(v,c){return new Intl.NumberFormat("en-US",{style:"currency",currency:c||"USD"}).format(v||0)}
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(v){$("toast").textContent=v;$("toast").style.display="block";clearTimeout(window.tt);window.tt=setTimeout(()=>$("toast").style.display="none",3000)}
+
+function saveCloudBackend(){
+ const url=$("cloudBackendUrl").value.trim();
+ if(!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec(?:\?.*)?$/.test(url))
+  return toast("Enter a deployed Apps Script URL ending in /exec");
+ cloudBackendUrl=url;localStorage.setItem(KEY+"_cloud",url);
+ $("cloudStatus").textContent="Connecting to cloud database…";
+ syncCloudNow();
+}
+async function syncCloudNow(){
+ if(!cloudBackendUrl){$("cloudStatus").textContent="Paste and save the Apps Script Web App URL first.";return}
+ if(cloudSyncBusy)return;
+ cloudSyncBusy=true;$("cloudStatus").textContent="Loading shared products from Google Sheets…";
+ try{
+  const data=await cloudJsonp({action:"load"});
+  if(data?.database&&Array.isArray(data.database.products)){
+   const remote=data.database;
+   // First connection: preserve the products already imported in this browser
+   // instead of replacing them with a newly-created, empty cloud database.
+   if(remote.products.length===0&&db.products.length>0){
+    pushCloudDatabase();
+    $("cloudStatus").textContent="First connection · uploading "+db.products.length+" existing local products to the shared cloud database.";
+   }else{
+    db={products:remote.products,history:remote.history||[],alerts:remote.alerts||[]};
+    localStorage.setItem(KEY,JSON.stringify(db));renderAll();
+    $("cloudStatus").textContent="Connected · "+db.products.length+" products loaded from shared cloud database.";
+   }
+  }else throw new Error("Backend returned an invalid database. Deploy the supplied Apps Script code.");
+ }catch(e){$("cloudStatus").textContent="Cloud sync failed: "+e.message}
+ finally{cloudSyncBusy=false}
+}
+function pushCloudDatabase(){
+ if(!cloudBackendUrl)return;
+ const payload=JSON.stringify({action:"save",database:db});
+ fetch(cloudBackendUrl,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:payload,keepalive:true})
+  .then(()=>{$("cloudStatus").textContent="Cloud save sent · "+db.products.length+" products. Use Sync Now on another device to load them."})
+  .catch(e=>{$("cloudStatus").textContent="Cloud save failed: "+e.message});
+}
 
 function load(){
  try{
@@ -487,6 +545,7 @@ function save(){
  try{localStorage.setItem(KEY,JSON.stringify(db));}
  catch(e){toast("Could not save data: "+e.message);return;}
  renderAll();
+ pushCloudDatabase();
 }
 
 function page(id,btn){
@@ -684,10 +743,11 @@ function renderAlerts(){
  <div class="alert ${x.read?"read":"unread"}">
   <div class="row"><strong>${esc(x.name)}</strong>
    <span class="badge">${x.section==="game"?"GAME":"GIFT CARD"}</span>
-   <span class="badge ${x.value>x.old?"red":"green"}">${x.value>x.old?"PRICE INCREASE":"PRICE DECREASE"}</span>
+   <span class="badge ${x.isNewProduct?"green":(x.value>x.old?"red":"green")}">${x.isNewProduct?"NEW API PRODUCT":(x.value>x.old?"PRICE INCREASE":"PRICE DECREASE")}</span>
   </div>
-  <p>${esc(x.type)}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p>
-  <p>Change: ${x.old?((x.value-x.old)/x.old*100).toFixed(2):"0.00"}%</p>
+  ${x.isNewProduct
+   ? `<p>New product detected · Supplier price: <strong>${cash(x.value,x.currency)}</strong></p>`
+   : `<p>${esc(x.type)}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p><p>Change: ${x.old?((x.value-x.old)/x.old*100).toFixed(2):"0.00"}%</p>`}
   <p>${date(x.date)} · ${esc(x.note)}</p>
   <button onclick="markRead('${x.alertId}')">${x.read?"✓ Read":"Mark as Read"}</button>
  </div>`).join(""):'<div class="empty">No notifications.</div>';
@@ -877,13 +937,33 @@ const G2B="https://api.g2bulk.com";
 let lastImportStats={games:0,giftcards:0,added:0,updated:0};
 let g2GamesCache=[];
 function g2ErrorMessage(data,status){return data?.message||data?.detail?.message||data?.error||("HTTP "+status)}
+function cloudJsonp(params){
+ return new Promise((resolve,reject)=>{
+  if(!cloudBackendUrl)return reject(new Error("Connect the Cloud Database backend in Settings first."));
+  const callback="gpCloud_"+uid().replace(/[^a-zA-Z0-9_]/g,"");
+  const script=document.createElement("script");let finished=false;
+  const cleanup=()=>{if(finished)return;finished=true;try{delete window[callback]}catch(e){window[callback]=undefined}script.remove();};
+  const timer=setTimeout(()=>{cleanup();reject(new Error("Cloud backend timed out. Check Apps Script deployment access."))},60000);
+  window[callback]=data=>{clearTimeout(timer);cleanup();if(data?.success===false||data?.error)reject(new Error(data.error||data.message||"Cloud backend error"));else resolve(data);};
+  const query=new URLSearchParams({...params,callback,_:String(Date.now())});
+  script.onerror=()=>{clearTimeout(timer);cleanup();reject(new Error("Could not reach Cloud backend. Check the /exec URL and Anyone access."));};
+  script.src=cloudBackendUrl+(cloudBackendUrl.includes("?")?"&":"?")+query.toString();
+  document.head.appendChild(script);
+ });
+}
 async function g2Request(path,options={}){
- let response;
- try{response=await fetch(G2B+path,{...options,cache:"no-store",headers:{"Accept":"application/json",...(options.headers||{})}})}
- catch(e){throw new Error("Could not reach G2Bulk API. This may be a browser CORS/network restriction. "+e.message)}
- const raw=await response.text();let data;
- try{data=JSON.parse(raw)}catch(e){throw new Error("G2Bulk returned a non-JSON response for "+path+": "+raw.slice(0,180))}
- if(!response.ok||data?.success===false)throw new Error(g2ErrorMessage(data,response.status)+" [HTTP "+response.status+"]");
+ let data;
+ if(cloudBackendUrl){
+  data=await cloudJsonp({action:"proxy",path,method:options.method||"GET",body:options.body||""});
+ }else{
+  let response;
+  try{response=await fetch(G2B+path,{...options,cache:"no-store",headers:{"Accept":"application/json",...(options.headers||{})}})}
+  catch(e){throw new Error("Could not reach G2Bulk API. Connect the Cloud Database backend to use the server-side proxy. "+e.message)}
+  const raw=await response.text();
+  try{data=JSON.parse(raw)}catch(e){throw new Error("G2Bulk returned a non-JSON response for "+path+": "+raw.slice(0,180))}
+  if(!response.ok)throw new Error(g2ErrorMessage(data,response.status)+" [HTTP "+response.status+"]");
+ }
+ if(data?.success===false)throw new Error(g2ErrorMessage(data,200));
  return data;
 }
 async function g2get(path){return g2Request(path,{method:"GET"})}
@@ -907,10 +987,17 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
   if(stock===0)found.status="Out of Stock";else if(found.status==="Out of Stock"&&stock!==undefined)found.status="Active";
   return "updated";
  }
- db.products.push({id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
+ const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
   selling:Math.round(price*(1+(markup/100))*10000)/10000,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
   faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
-  description:description??"",imageUrl:imageUrl??null,created:when,updated:when});
+  description:description??"",imageUrl:imageUrl??null,created:when,updated:when};
+ db.products.push(createdProduct);
+ db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
+  type:"New API Product",old:0,value:price,currency:"USD",date:when,
+  note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
+ if("Notification" in window&&Notification.permission==="granted"){
+  try{new Notification("Gaming Pasal · New API product",{body:name+" · "+cash(price,"USD")});}catch(e){}
+ }
  return "added";
 }
 function setImportStats(gameRows,cardRows,added,updated){
@@ -959,12 +1046,18 @@ async function importG2BulkCatalog(){
  const mode=$("apiImportType").value,markup=Number($("apiMarkup").value)||0;
  if(markup<0||markup>1000){toast("Markup must be between 0 and 1000%");if(btn)btn.disabled=false;return}
  try{
+  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
   const result=await fetchG2Catalogues(mode,markup,msg=>$("apiImportStatus").textContent=msg);
+  const newlyAdded=db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
   save();
-  const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,"Finished: "+date(now())];
+  const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,
+   ...(newlyAdded.length?["NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name)]:["New product names: none detected"]),
+   "Finished: "+date(now())];
   if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
   $("apiImportLog").textContent=log.join("\n");
-  $("apiImportStatus").textContent="Import finished · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+(result.errors.length?" · "+result.errors.length+" catalogue warning(s)":"");
+  $("apiImportStatus").textContent="Import finished · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+
+   (newlyAdded.length?" · New product names listed in Last Import Summary and Notifications":" · No newly added product names")+
+   (result.errors.length?" · "+result.errors.length+" catalogue warning(s)":"");
   toast("G2Bulk sync complete · "+result.added+" new · "+result.updated+" updated");
  }catch(err){
   $("apiImportStatus").textContent="Import failed: "+err.message+". If this mentions CORS, use a server-side proxy; browser JavaScript cannot bypass CORS.";
@@ -1002,14 +1095,17 @@ async function searchG2BulkProducts(){
    }
   }
   const unique=[...new Map(matches.map(x=>[x.apiId,x])).values()];
+  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
   let added=0,updated=0;
   for(const m of unique){
    const r=m.type==="game"?makeApiProduct({type:"game",apiId:m.apiId,name:m.name,category:m.category,supplier:m.price,gameCode:m.game.code,catalogueId:m.item.id,catalogueName:m.item.name,imageUrl:m.game.image_url}):makeApiProduct({type:"giftcard",apiId:m.apiId,name:m.name,category:m.category,supplier:m.price,stock:m.item.stock,faceValue:m.item.face_value,description:m.item.description,imageUrl:m.item.image_url});
    if(r==="added")added++;if(r==="updated")updated++;
   }
+  const newlyAdded=unique.filter(x=>!previousIds.has(String(x.apiId)));
   if(unique.length)save();
-  $("apiSearchRows").innerHTML=unique.length?unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong></td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
-  $("apiSearchStatus").textContent="Found "+unique.length+" live match(es) · Imported new: "+added+" · Updated: "+updated+(errors.length?" · Catalogue errors: "+errors.length:"");
+  $("apiSearchRows").innerHTML=unique.length?unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong>${!previousIds.has(String(x.apiId))?' <span class="badge green">NEW</span>':''}</td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
+  $("apiSearchStatus").textContent="Found "+unique.length+" live match(es) · Imported new: "+added+" · Updated: "+updated+
+   (newlyAdded.length?" · NEW: "+newlyAdded.map(x=>x.name).join("; "):"")+(errors.length?" · Catalogue errors: "+errors.length:"");
   if(errors.length)$("apiImportLog").textContent="Search warnings:\n"+errors.join("\n");
  }catch(e){$("apiSearchStatus").textContent="Search failed: "+e.message}
  finally{btn.disabled=false}
@@ -1154,6 +1250,8 @@ function renderAll(){
 load();renderAll();
 updateProductOptions();
 initSheetSettings();
+if($("cloudBackendUrl"))$("cloudBackendUrl").value=cloudBackendUrl;
+if(cloudBackendUrl)syncCloudNow();
 if(sheetSettings.url)startSheetMonitor(false);
 if(apiSettings.url)startPriceMonitor(false);
 // Load game names in the background for the searchable Server Name Responder.
@@ -1164,7 +1262,7 @@ loadG2GameNames();
  "page","openProduct","closeModal","saveProduct","selectOne","selectCategory","clearSelection",
  "master","deleteOne","deleteSelected","startUpdate","updateProductOptions","loadCurrentPrice",
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
- "resetDB","saveSheetSettings","checkGoogleSheet","toggleSheetMonitor","importG2BulkCatalog",
+ "resetDB","saveSheetSettings","checkGoogleSheet","toggleSheetMonitor","saveCloudBackend","syncCloudNow","importG2BulkCatalog",
  "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
  "getG2BulkServers","copyG2BulkServers"
 ].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
