@@ -475,7 +475,7 @@ let selected={game:new Set(),giftcard:new Set()};
 let alertFilter="all";
 let priceMonitorTimer=null;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
-let sheetSettings={url:"https://script.google.com/macros/s/AKfycby5U3_klrYyZYHL8eHLLXBF-UbV6ago8WbDldEo1owMf-4ZlYWybxg-fHtVZWk1r7bMOw/exec",interval:15,priceField:"supplierPrice"};
+let sheetSettings={url:"https://script.google.com/macros/s/AKfycbx77jOk3shJfkHSa3n9rstAAoXOSgwykoclJHB2odQypuEU1bktVfoUac-yuvybNQy7cw/exec",interval:15,priceField:"supplierPrice"};
 let cloudBackendUrl=localStorage.getItem(KEY+"_cloud")||"";
 let cloudSyncBusy=false;
 let sheetMonitorTimer=null;
@@ -1298,68 +1298,140 @@ async function createSheetHeaders(){
  }
 }
 const APPS_SCRIPT_SOURCE = `/**
- * Gaming Pasal — Google Sheets product source
- * Required columns: type, apiId, name, category, supplierPrice, currency
- * Deploy as Web App: Execute as Me; access: Anyone.
- * Dashboard reads this endpoint using JSONP.
- *
- * Scheduled import into the browser dashboard runs while that dashboard is open.
- * Browser localStorage cannot run jobs while the browser is closed.
+ * Gaming Pasal shared backend — Cloud Database + G2Bulk proxy + Google Sheets products.
+ * Deploy as Web App: Execute as Me; Who has access: Anyone.
+ * Attach this script to the Google Spreadsheet used for supplier-price imports.
  */
-const GP_SHEET_NAME = "Products";
-const GP_HEADERS = ["type", "apiId", "name", "category", "supplierPrice", "currency"];
+const GP_SHEET_NAME = 'Products';
+const GP_DB_SHEET_NAME = '_GP_CloudDB';
+const GP_HEADERS = ['type', 'apiId', 'name', 'category', 'supplierPrice', 'currency'];
+const GP_G2BULK_BASE = 'https://api.g2bulk.com';
+const GP_DB_CHUNK_SIZE = 40000;
 
 function doGet(e) {
-  const params = (e && e.parameter) || {};
-  const callback = String(params.callback || "");
+  const p = (e && e.parameter) || {};
   let result;
   try {
-    const sheet = getOrCreateProductsSheet_();
-    if (params.action === "setup") {
-      result = {success: true, message: "Products tab and headers verified: " + GP_HEADERS.join(", ")};
-    } else {
-      const values = sheet.getDataRange().getValues();
-      const headers = (values.shift() || []).map(v => String(v).trim());
-      const rows = values.filter(row => row.some(v => String(v).trim() !== ""))
-        .map(row => Object.fromEntries(headers.map((h, i) => [h, row[i] == null ? "" : row[i]])));
-      result = {success: true, rows: rows};
+    switch (String(p.action || '')) {
+      case 'load': result = { success: true, database: loadDatabase_() }; break;
+      case 'proxy': result = proxyG2Bulk_(p); break;
+      case 'setup': getOrCreateProductsSheet_(); result = { success: true, message: 'Products tab and headers verified: ' + GP_HEADERS.join(', ') }; break;
+      default: result = { success: true, rows: readProductRows_() }; break;
     }
-  } catch (err) {
-    result = {success: false, error: String(err && err.message || err)};
-  }
-  const json = JSON.stringify(result);
+  } catch (err) { result = { success: false, error: String(err && err.message || err) }; }
+  return output_(result, p.callback);
+}
+
+function doPost(e) {
+  let result;
+  try {
+    const raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
+    const payload = JSON.parse(raw);
+    if (payload.action !== 'save' || !payload.database || !Array.isArray(payload.database.products)) {
+      throw new Error('Expected action=save and database.products array.');
+    }
+    saveDatabase_(payload.database);
+    result = { success: true, message: 'Cloud database saved.', productCount: payload.database.products.length };
+  } catch (err) { result = { success: false, error: String(err && err.message || err) }; }
+  return ContentService.createTextOutput(JSON.stringify(result)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function output_(obj, callback) {
+  const json = JSON.stringify(obj);
   if (callback) {
-    if (!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
-      return ContentService.createTextOutput("Invalid callback");
-    }
-    return ContentService.createTextOutput(callback + "(" + json + ");")
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+    callback = String(callback);
+    if (!/^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) return ContentService.createTextOutput('Invalid callback');
+    return ContentService.createTextOutput(callback + '(' + json + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
   }
   return ContentService.createTextOutput(json).setMimeType(ContentService.MimeType.JSON);
 }
 
+function loadDatabase_() {
+  const sheet = getDatabaseSheet_();
+  const last = sheet.getLastRow();
+  if (!last) return { products: [], history: [], alerts: [] };
+  const chunks = sheet.getRange(1, 1, last, 1).getValues().map(r => String(r[0] || ''));
+  const raw = chunks.join('');
+  if (!raw) return { products: [], history: [], alerts: [] };
+  const db = JSON.parse(raw);
+  return { products: Array.isArray(db.products) ? db.products : [], history: Array.isArray(db.history) ? db.history : [], alerts: Array.isArray(db.alerts) ? db.alerts : [] };
+}
+
+function saveDatabase_(database) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sheet = getDatabaseSheet_();
+    const raw = JSON.stringify({ products: database.products || [], history: database.history || [], alerts: database.alerts || [] });
+    const chunks = [];
+    for (let i = 0; i < raw.length; i += GP_DB_CHUNK_SIZE) chunks.push([raw.substring(i, i + GP_DB_CHUNK_SIZE)]);
+    sheet.clearContents();
+    if (chunks.length) sheet.getRange(1, 1, chunks.length, 1).setValues(chunks);
+    sheet.hideSheet();
+  } finally { lock.releaseLock(); }
+}
+
+function getDatabaseSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('No spreadsheet is bound to this Apps Script. Open Apps Script from the target Google Spreadsheet.');
+  let sheet = ss.getSheetByName(GP_DB_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(GP_DB_SHEET_NAME);
+  return sheet;
+}
+
+function proxyG2Bulk_(p) {
+  const path = String(p.path || '');
+  if (!path.startsWith('/') || path.startsWith('//') || path.indexOf('..') !== -1) throw new Error('Invalid G2Bulk API path.');
+  const method = String(p.method || 'GET').toUpperCase();
+  if (!['GET', 'POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) throw new Error('Unsupported proxy method: ' + method);
+  const options = { method: method.toLowerCase(), muteHttpExceptions: true, headers: { Accept: 'application/json' } };
+  if (p.body && method !== 'GET' && method !== 'HEAD') {
+    options.contentType = 'application/json';
+    options.payload = String(p.body);
+  }
+  const response = UrlFetchApp.fetch(GP_G2BULK_BASE + path, options);
+  const status = response.getResponseCode();
+  const body = response.getContentText();
+  let parsed;
+  try { parsed = JSON.parse(body); } catch (_) { parsed = { raw: body }; }
+  if (status < 200 || status >= 300) {
+    return { success: false, error: (parsed && (parsed.message || parsed.error)) || ('G2Bulk HTTP ' + status), status: status, data: parsed };
+  }
+  return parsed && typeof parsed === 'object' ? parsed : { data: parsed };
+}
+
 function getOrCreateProductsSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) throw new Error("Open this script from the target Google Spreadsheet.");
+  if (!ss) throw new Error('No spreadsheet is bound to this Apps Script. Open Apps Script from the target Google Spreadsheet.');
   let sheet = ss.getSheetByName(GP_SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(GP_SHEET_NAME);
-  if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, GP_HEADERS.length).setValues([GP_HEADERS]);
-  } else {
+  if (sheet.getLastRow() === 0) sheet.getRange(1, 1, 1, GP_HEADERS.length).setValues([GP_HEADERS]);
+  else {
     const lastCol = Math.max(sheet.getLastColumn(), 1);
     const existing = sheet.getRange(1, 1, 1, lastCol).getValues()[0].map(v => String(v).trim());
     const missing = GP_HEADERS.filter(h => !existing.includes(h));
     if (missing.length) sheet.getRange(1, lastCol + 1, 1, missing.length).setValues([missing]);
   }
   sheet.setFrozenRows(1);
-  sheet.getRange(1, 1, 1, GP_HEADERS.length).setFontWeight("bold");
-  sheet.autoResizeColumns(1, Math.max(sheet.getLastColumn(), GP_HEADERS.length));
+  sheet.getRange(1, 1, 1, Math.max(sheet.getLastColumn(), GP_HEADERS.length)).setFontWeight('bold');
   return sheet;
 }
 
-function setupGamingPasalSheet() {
+function readProductRows_() {
   const sheet = getOrCreateProductsSheet_();
-  Logger.log("Ready: " + sheet.getName());
+  const values = sheet.getDataRange().getValues();
+  const headers = (values.shift() || []).map(v => String(v).trim());
+  return values.filter(row => row.some(v => String(v).trim() !== '')).map(row => {
+    const item = {};
+    headers.forEach((h, i) => { if (h) item[h] = row[i] == null ? '' : row[i]; });
+    return item;
+  });
+}
+
+function setupGamingPasalSheet() {
+  getOrCreateProductsSheet_();
+  getDatabaseSheet_().hideSheet();
+  Logger.log('Gaming Pasal backend ready.');
 }
 `;
 function downloadAppsScript(){
