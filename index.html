@@ -58,7 +58,7 @@ label{display:block;color:var(--muted);font-size:12px;margin-bottom:12px}
 .row>*{flex:1}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .tablebox{overflow-x:auto;margin-top:14px}
-table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px}
+table{width:100%;border-collapse:collapse;min-width:850px;font-size:12px} .tablebox{background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.09);backdrop-filter:blur(14px)}
 th,td{padding:13px 10px;border-bottom:1px solid var(--border);text-align:left}
 th{color:var(--muted)}
 .badge{padding:5px 8px;border-radius:20px;background:#ffffff12;font-size:10px;white-space:nowrap}
@@ -74,6 +74,14 @@ th{color:var(--muted)}
 .stock-pill.out{color:#ff7185;background:#ff53651c;border:1px solid #ff536566}
 .stock-pill.in{color:#35d99a;background:#35d99a18;border:1px solid #35d99a55}
 .stock-pill.na{color:#aab4c5;background:#ffffff10}
+tr.new-api-product{background:linear-gradient(90deg,rgba(255,94,52,.20),rgba(255,255,255,.025));box-shadow:inset 3px 0 var(--orange)}
+.new-product-badge{display:inline-flex;margin-left:7px;padding:4px 7px;border-radius:20px;background:rgba(255,94,52,.18);border:1px solid rgba(255,94,52,.55);color:#ff9b7f;font-size:9px;font-weight:900;letter-spacing:.5px;vertical-align:middle}
+.api-welcome{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin:14px 0}
+.api-step{padding:14px;border:1px solid var(--border);border-radius:13px;background:linear-gradient(135deg,rgba(255,255,255,.075),rgba(255,255,255,.02));backdrop-filter:blur(16px)}
+.api-step strong{display:block;margin-bottom:6px}.api-step small{color:var(--muted);line-height:1.55}
+.api-new-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border:1px solid rgba(255,94,52,.38);background:rgba(255,94,52,.09);border-radius:12px;margin:12px 0}
+.api-new-banner strong{color:#ff9b7f}
+@media(max-width:680px){.api-welcome{grid-template-columns:1fr}.api-new-banner{align-items:flex-start}}
 .notice-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .notice-tabs button.active{background:var(--orange);border-color:var(--orange)}
 .notification-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}
@@ -186,6 +194,21 @@ table tbody tr:hover{background:#ffffff08}
  border-color:rgba(255,255,255,.12);box-shadow:0 4px 14px rgba(255,94,52,.18)
 }
 .notice-tabs button .badge{margin:0;background:rgba(0,0,0,.18);color:#fff}
+/* Full glass UI polish + automatic inventory status */
+.glass,.stat,.alert,.latest-price-card,.modalbox,.notice-tabs,.auto-check-status{
+ background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+ border-color:rgba(255,255,255,.14);backdrop-filter:blur(20px) saturate(145%);
+ -webkit-backdrop-filter:blur(20px) saturate(145%);box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.045)
+}
+input,select,textarea{background:rgba(8,15,28,.72);backdrop-filter:blur(12px)}
+button{background:rgba(255,255,255,.055);backdrop-filter:blur(10px)}
+.auto-check-status{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-top:12px;padding:11px 13px;border:1px solid rgba(53,217,154,.2);border-radius:12px;font-size:12px}
+.auto-check-status span:last-child{color:var(--muted)}
+.auto-live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px rgba(53,217,154,.12);flex:0 0 auto}
+.auto-check-status.paused{border-color:rgba(255,101,122,.3)}.auto-check-status.paused .auto-live-dot{background:var(--red);box-shadow:0 0 0 4px rgba(255,101,122,.12)}
+.alert{background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025))}
+.alert.stock-out{border-color:rgba(255,101,122,.5);box-shadow:0 8px 24px rgba(255,65,90,.08)}
+@media(max-width:600px){.auto-check-status{align-items:flex-start}.auto-check-status span:last-child{flex-basis:100%;margin-left:17px}}
 /* Main product name shown clearly on every Stock and Price alert */
 .alert .main-product-name{display:block;flex:1 1 100%;min-width:0;margin:8px 0 2px;padding:10px 12px;border:1px solid var(--border);border-radius:11px;background:rgba(255,255,255,.045)}
 .alert .main-product-name small{display:block;margin-bottom:4px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}
@@ -198,6 +221,36 @@ table tbody tr:hover{background:#ffffff08}
  .notice-tabs button{font-size:13px;min-height:42px;padding:8px}
  .notice-tabs button .badge{font-size:9px;padding:4px 6px}
 }
+
+
+/* Consistent glass treatment and responsive layout across every dashboard section */
+.page>.glass,.page .glass,.page .stat,.page .alert,.page .tablebox,.page pre,.modalbox{
+ background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));
+ border:1px solid rgba(255,255,255,.14);
+ -webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%);
+ box-shadow:0 12px 34px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.045)
+}
+.page{min-width:0}
+.page .glass{overflow:hidden}
+.page .tablebox{max-width:100%;border-radius:13px}
+.page pre{border-radius:13px!important;white-space:pre-wrap;overflow-wrap:anywhere}
+.actions button{min-height:42px}
+button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:transparent}
+@media(max-width:900px){.wrap{padding:16px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){
+ .wrap{padding:10px}.logo{font-size:21px}header{align-items:flex-start}
+ .grid,.two,.latest-price-grid{grid-template-columns:1fr}
+ .glass{padding:13px;border-radius:14px}
+ .actions{display:grid;grid-template-columns:1fr 1fr}
+ .actions button{width:100%;min-width:0;padding:10px 8px;font-size:12px}
+ .row{align-items:stretch}.row>*{flex-basis:100%}
+ .tablebox{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .tablebox table{min-width:720px}
+ .nav{position:sticky;top:0}
+ .notification-grid{grid-template-columns:1fr}
+ .auto-check-status{font-size:11px}
+}
+@media(max-width:380px){.actions{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.stat strong{font-size:22px}}
 
 </style>
 </head>
@@ -239,6 +292,7 @@ table tbody tr:hover{background:#ffffff08}
    </div>
    <div class="progress-track"><span id="checkProgress"></span></div>
    <div class="muted" id="checkAllStatus">Ready · Games and Gift Cards will be checked together.</div>
+   <div class="auto-check-status" id="autoCheckStatus"><span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Every 10 minutes · next check scheduled automatically</span></div>
   </div>
   <div class="two" style="margin-top:17px">
   <div class="glass">
@@ -413,7 +467,7 @@ table tbody tr:hover{background:#ffffff08}
 <section class="page" id="notifications">
  <div class="glass">
   <h2>Notifications</h2>
-  <p class="muted">Each confirmed price change creates a new alert. Read alerts remain in history.</p>
+  <p class="muted">Out-of-stock alerts and price changes appear here. Important alerts can also appear as browser notifications when permission is enabled. Other updates remain in this notification bar.</p>
   <div class="notice-tabs" role="tablist" aria-label="Notification categories">
    <button id="stockTab" class="active" role="tab" aria-selected="true" onclick="setNotificationType('stock')">
     📦 Stock <span class="badge" id="stockAlertCount">0 unread</span>
@@ -442,7 +496,7 @@ table tbody tr:hover{background:#ffffff08}
    <button class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
    <button class="danger" onclick="deleteReadNotifications()">Delete Read</button>
    <button class="danger" onclick="deleteAllNotifications()">Delete All</button>
-   <button onclick="enableNotifications()">Enable Browser Alerts</button>
+   <button onclick="enableNotifications()">🔔 Enable Browser Alerts</button>
   </div>
   <label class="muted" style="display:flex;align-items:center;gap:8px">
    <input id="notificationMaster" type="checkbox" style="width:auto;margin:0" onchange="toggleAllVisibleNotifications(this.checked)">
@@ -489,8 +543,14 @@ table tbody tr:hover{background:#ffffff08}
 
 <section class="page" id="apiimport">
  <div class="glass">
-  <h2>⬇ G2Bulk API · Automatic Product Import</h2>
-  <p class="muted">Import every available game denomination and gift-card product with its current supplier price. Existing products are matched by API ID and updated without overwriting your manually configured selling price.</p>
+  <h2>⬇ G2Bulk · Product Sync Centre</h2>
+  <p class="muted">Automatically discover new Games and Gift Cards from G2Bulk, add them to the correct inventory section, and keep supplier prices updated. Your manually set selling prices are protected.</p>
+  <div class="api-welcome">
+   <div class="api-step"><strong>✨ How automatic import works</strong><small>1. Connect to the live G2Bulk catalogue. 2. Compare API IDs with saved products. 3. Add newly discovered products and highlight them. 4. Update supplier prices while keeping selling prices unchanged.</small></div>
+   <div class="api-step"><strong>🔔 New product alerts</strong><small>New items appear in Notifications and are highlighted in the Games / Gift Cards lists. Enable browser permission to receive a desktop notification when a new item is discovered.</small><div class="actions"><button onclick="enableNotifications()">🔔 Enable Browser Alerts</button></div></div>
+  </div>
+  <div class="api-new-banner"><div><strong>🆕 Newly discovered products</strong><div class="muted">New API products are highlighted for 24 hours after import.</div></div><span class="badge" id="apiNewHighlightCount">0 highlighted</span></div>
+  <div class="auto-check-status" id="autoImportStatus"><span class="auto-live-dot"></span><strong>Automatic product discovery is ON</strong><span>Games + Gift Cards sync every 60 minutes. New products are added, highlighted and sent to Notifications. Initial sync starts shortly after opening.</span></div>
   <div class="grid">
    <div class="stat"><strong id="apiGameCount">0</strong><small>Games imported from API</small></div>
    <div class="stat"><strong id="apiCardCount">0</strong><small>Gift cards imported from API</small></div>
@@ -515,8 +575,8 @@ table tbody tr:hover{background:#ffffff08}
   </div>
   <div class="alert" id="apiImportStatus">Ready to connect to G2Bulk and import products.</div>
    <div class="alert" style="border-left:3px solid var(--green)">
-    <strong>New product discovery is enabled.</strong>
-    <div class="muted">When a product appears in the G2Bulk catalogue, its API name is saved into the correct Games or Gift Cards section and a notification is created. Existing selling prices are preserved. No spreadsheet connection is required for this feature.</div>
+    <strong>Automatic discovery is enabled.</strong>
+    <div class="muted">When a new product appears in G2Bulk, it is added to the correct section, highlighted with a NEW label for 24 hours, and added to the notification bar. Browser alerts appear when permission is granted. Existing selling prices are preserved.</div>
    </div>
   <div class="glass" style="margin-top:16px;background:#ffffff05">
    <h3>Search Live API Products</h3>
@@ -586,6 +646,12 @@ let alertFilter="all";
 let notificationType="stock";
 let stockStatusFilter="all";
 let priceMonitorTimer=null;
+let autoInventoryTimer=null;
+let autoCatalogImportTimer=null;
+let autoCatalogImportInProgress=false;
+let inventoryCheckInProgress=false;
+const AUTO_INVENTORY_INTERVAL=10*60*1000;
+const AUTO_CATALOG_IMPORT_INTERVAL=60*60*1000;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
 const $=id=>document.getElementById(id);
 
@@ -600,6 +666,16 @@ function cash(v,c){return new Intl.NumberFormat("en-US",{style:"currency",curren
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(v){$("toast").textContent=v;$("toast").style.display="block";clearTimeout(window.tt);window.tt=setTimeout(()=>$("toast").style.display="none",3000)}
 
+function sendBrowserAlert(title,body,tag){
+ if(!("Notification" in window)||Notification.permission!=="granted")return;
+ try{new Notification(title,{body,tag:tag||"gaming-pasal-alert",icon:""});}catch(e){console.warn("Browser notification unavailable",e)}
+}
+function enableNotifications(){
+ if(!("Notification" in window))return toast("Browser notifications are not supported here");
+ Notification.requestPermission().then(permission=>{
+  toast(permission==="granted"?"Browser alerts enabled for new products, out-of-stock and price updates":("Browser alerts: "+permission));
+ }).catch(()=>toast("Could not request browser notification permission"));
+}
 
 function load(){
  try{
@@ -721,9 +797,9 @@ function renderInventory(type){
  const items=list(type),rows=$(type==="game"?"gameRows":"cardRows");
  $(type==="game"?"gameCount":"cardCount").textContent=items.length+" products displayed";
  rows.innerHTML=items.length?items.map(p=>`
- <tr>
+ <tr class="${p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000?'new-api-product':''}">
  <td><input type="checkbox" ${selected[type].has(p.id)?"checked":""} onchange="selectOne('${type}','${p.id}',this.checked)"></td>
- <td><strong>${esc(p.name)}</strong></td>
+ <td><strong>${esc(p.name)}</strong>${p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000?'<span class="new-product-badge">✦ NEW</span>':''}</td>
  <td>${esc(p.category)}</td>
  <td>${p.stock===null||p.stock===undefined?'<span class="stock-pill na">Not tracked</span>':(Number(p.stock)<=0?'<span class="stock-pill out">● OUT · 0</span>':'<span class="stock-pill in">● '+esc(p.stock)+' available</span>')}</td>
  <td>${cash(p.supplier,p.currency)}</td>
@@ -795,6 +871,8 @@ function changeRecord(p,type,old,value,when,note){
  const h={id:uid(),productId:p.id,section:p.type,name:p.name,type,old,value,currency:p.currency,date:when,note};
  db.history.unshift(h);
  db.alerts.unshift({...h,alertId:uid(),read:false});
+ const direction=Number(value)>Number(old)?"increased":Number(value)<Number(old)?"decreased":"updated";
+ sendBrowserAlert("Gaming Pasal · Price "+direction,p.name+" · "+type+": "+cash(old,p.currency)+" → "+cash(value,p.currency),"price-"+p.id+"-"+when);
 }
 
 function confirmPrice(){
@@ -895,11 +973,7 @@ function syncNotificationMaster(){
   masterBox.indeterminate=boxes.some(x=>x.checked)&&!masterBox.checked;
  }
 }
-function enableNotifications(){
- if(!("Notification" in window))return toast("Browser notifications are not supported here");
- Notification.requestPermission().then(x=>toast("Browser notification permission: "+x))
-  .catch(()=>toast("Could not request browser notification permission"));
-}
+
 function setNotificationType(type){
  notificationType=type==="price"?"price":"stock";
  const stockTab=$("stockTab"),priceTab=$("priceTab");
@@ -1295,16 +1369,18 @@ async function checkApiPrices(showToast){
 }
 
 // One-click full catalogue check: updates supplier prices and available stock only.
-async function checkAllProducts(){
+async function checkAllProducts(options={}){
+ const automatic=!!options.automatic;
  const btn=$("checkAllButton"),status=$("checkAllStatus"),progress=$("checkProgress");
- if(btn?.disabled)return;
+ if(inventoryCheckInProgress)return;
+ inventoryCheckInProgress=true;
  if(btn)btn.disabled=true;
  const started=Date.now();
- if(status)status.textContent="Connecting to G2Bulk · checking gift cards and games…";
+ if(status)status.textContent=(automatic?"Automatic check running · ":"")+"Connecting to G2Bulk · checking gift cards and games…";
  if(progress)progress.style.width="3%";
  try{
   const result=await fetchG2Catalogues("all",0,msg=>{
-   if(status)status.textContent=msg;
+   if(status)status.textContent=(automatic?"Automatic check · ":"")+msg;
    if(progress)progress.style.width=msg.includes("game catalogue")?"35%":"15%";
   });
   save();
@@ -1312,18 +1388,31 @@ async function checkAllProducts(){
   const tracked=db.products.filter(p=>p.stock!==null&&p.stock!==undefined).length;
   const elapsed=Math.max(1,Math.round((Date.now()-started)/1000));
   if(progress)progress.style.width="100%";
-  if(status)status.textContent="Check complete · "+result.gameRows+" game items · "+result.cardRows+" gift cards · "+result.updated+" updated · "+out+" currently out of stock · "+tracked+" products with tracked stock · "+elapsed+"s."+(result.errors.length?" "+result.errors.length+" catalogue warning(s).":"");
-  toast("Inventory check complete · "+result.updated+" updates · "+out+" out of stock");
-  if(result.errors.length)$("apiImportLog").textContent="Inventory check warnings:\n"+result.errors.join("\n");
+  const completedAt=date(now());
+  if(status)status.textContent=(automatic?"Automatic check complete · ":"Check complete · ")+result.gameRows+" game items · "+result.cardRows+" gift cards · "+result.updated+" updated · "+out+" currently out of stock · "+tracked+" products with tracked stock · "+elapsed+"s · "+completedAt+(result.errors.length?" · "+result.errors.length+" catalogue warning(s).":".");
+  const autoStatus=$("autoCheckStatus");
+  if(autoStatus)autoStatus.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Last check: '+esc(completedAt)+' · Next check in 10 minutes</span>';
+  if(!automatic)toast("Inventory check complete · "+result.updated+" updates · "+out+" out of stock");
+  if(result.errors.length&&$("apiImportLog"))$("apiImportLog").textContent="Inventory check warnings:\n"+result.errors.join("\n");
  }catch(e){
-  if(status)status.textContent="Inventory check failed: "+e.message+" · Check your connection/API access.";
-  toast("Inventory check failed: "+e.message);
+  if(status)status.textContent=(automatic?"Automatic check failed: ":"Inventory check failed: ")+e.message+" · Check your connection/API access.";
+  if(!automatic)toast("Inventory check failed: "+e.message);
+  const autoStatus=$("autoCheckStatus");
+  if(autoStatus)autoStatus.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Last attempt failed · Will retry in 10 minutes · '+esc(e.message)+'</span>';
  }finally{
+  inventoryCheckInProgress=false;
   if(btn)btn.disabled=false;
   setTimeout(()=>{if(progress)progress.style.width="0%"},1800);
  }
 }
-
+function startAutomaticInventoryChecks(){
+ if(autoInventoryTimer)clearInterval(autoInventoryTimer);
+ const status=$("autoCheckStatus");
+ if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Checking Games + Gift Cards every 10 minutes.</span>';
+ autoInventoryTimer=setInterval(()=>checkAllProducts({automatic:true}),AUTO_INVENTORY_INTERVAL);
+ // Run once shortly after startup, then continue at 10-minute intervals.
+ window.setTimeout(()=>checkAllProducts({automatic:true}),2500);
+}
 // Server API response: show only extracted server names in the copyable plain-text list.
 function extractServerNames(data){
  const found=[];
@@ -1439,8 +1528,8 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
     db.alerts.unshift({id:uid(),alertId:uid(),productId:found.id,section:type,name,
      type:"Stock Updated",old:oldStock,value:stock,currency:found.currency||"USD",date:when,
      note:"Stock updated from G2Bulk catalogue",read:false,isStockUpdate:true,oldStatus,newStatus});
-    if("Notification" in window&&Notification.permission==="granted"){
-     try{new Notification("Gaming Pasal · Stock Updated",{body:name+" · "+newStatus+" · Qty: "+stock});}catch(e){}
+    if(newStatus==="Out of Stock"&&oldStatus!=="Out of Stock"){
+     sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" is now out of stock.","out-of-stock-"+found.id);
     }
    }
   }
@@ -1449,13 +1538,14 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
  const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,category:category||"Uncategorised",supplier:price,
   selling:Math.round(price*(1+(markup/100))*10000)/10000,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
   faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
-  description:description??"",imageUrl:imageUrl??null,created:when,updated:when};
+  description:description??"",imageUrl:imageUrl??null,created:when,updated:when,isNewProduct:true,newProductAt:when};
  db.products.push(createdProduct);
  db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
   type:"New API Product",old:0,value:price,currency:"USD",date:when,
   note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
- if("Notification" in window&&Notification.permission==="granted"){
-  try{new Notification("Gaming Pasal · New API product",{body:name+" · "+cash(price,"USD")});}catch(e){}
+ sendBrowserAlert("Gaming Pasal · NEW PRODUCT",name+" was discovered in G2Bulk and added to "+(type==="game"?"Games":"Gift Cards")+".","new-api-product-"+createdProduct.id);
+ if(createdProduct.status==="Out of Stock"){
+  sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" was added with Out of Stock status.","out-of-stock-"+createdProduct.id);
  }
  return "added";
 }
@@ -1523,6 +1613,41 @@ async function importG2BulkCatalog(){
   $("apiImportLog").textContent="ERROR: "+err.message;toast("API import failed: "+err.message);
  }finally{if(btn)btn.disabled=false}
 }
+// Automatic full catalogue import: initial run on startup, then every 60 minutes.
+async function runAutomaticCatalogImport(){
+ if(autoCatalogImportInProgress)return;
+ autoCatalogImportInProgress=true;
+ const status=$("autoImportStatus"),button=$("apiImportButton");
+ if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import running</strong><span>Fetching all Games + Gift Cards from G2Bulk…</span>';
+ try{
+  const markup=Math.max(0,Math.min(1000,Number($("apiMarkup")?.value)||0));
+  const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
+  const result=await fetchG2Catalogues("all",markup,msg=>{if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import running</strong><span>'+esc(msg)+'</span>';});
+  save();
+  const newlyAdded=db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
+  const finished=date(now());
+  const log=["AUTOMATIC G2BULK IMPORT",...result.log,"New products: "+result.added,"Updated products: "+result.updated,"Finished: "+finished];
+  if(newlyAdded.length)log.push("NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name));
+  if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
+  if($("apiImportLog"))$("apiImportLog").textContent=log.join("\n");
+  if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import complete · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+" · "+finished;
+  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Last import: '+esc(finished)+' · Next full import in 60 minutes · '+result.added+' new, '+result.updated+' updated.</span>';
+  renderAll();
+ }catch(err){
+  const message=String(err?.message||err);
+  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled · Last attempt failed</strong><span>'+esc(message)+' · Will retry in 60 minutes.</span>';
+  if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import failed: "+message+". Check API access, authentication and CORS.";
+  console.error("Automatic G2Bulk import failed:",err);
+ }finally{autoCatalogImportInProgress=false;}
+}
+function startAutomaticCatalogImports(){
+ if(autoCatalogImportTimer)clearInterval(autoCatalogImportTimer);
+ const status=$("autoImportStatus");
+ if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Full catalogue import every 60 minutes · first sync starting shortly.</span>';
+ autoCatalogImportTimer=setInterval(runAutomaticCatalogImport,AUTO_CATALOG_IMPORT_INTERVAL);
+ window.setTimeout(runAutomaticCatalogImport,8000);
+}
+
 async function previewG2BulkCatalog(){
  $("apiImportStatus").textContent="Loading live API catalogue preview…";
  try{
@@ -1610,6 +1735,8 @@ async function copyG2BulkServers(){
 
 // Render
 function renderAll(){
+ const highlighted=db.products.filter(p=>p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000).length;
+ if($("apiNewHighlightCount"))$("apiNewHighlightCount").textContent=highlighted+" highlighted";
  $("totalGames").textContent=db.products.filter(x=>x.type==="game").length;
  $("totalCards").textContent=db.products.filter(x=>x.type==="giftcard").length;
  $("totalChanges").textContent=db.history.length;
@@ -1621,6 +1748,8 @@ function renderAll(){
 load();renderAll();
 updateProductOptions();
 if(apiSettings.url)startPriceMonitor(false);
+startAutomaticInventoryChecks();
+startAutomaticCatalogImports();
 // Load game names in the background for the searchable Server Name Responder.
 loadG2GameNames();
 
