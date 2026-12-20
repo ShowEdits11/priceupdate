@@ -312,9 +312,12 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
   <h2>Database Settings</h2>
   <p class="muted">Local browser storage. Export backups regularly.</p>
   <div class="actions">
-   <button onclick="exportData()">Export All Data</button>
-   <button onclick="document.getElementById('importFile').click()">Import Backup</button>
-   <input id="importFile" type="file" accept=".json" hidden onchange="importData(event)">
+   <button onclick="exportData()">Export All Data (JSON)</button>
+   <button class="primary" onclick="exportProductsCSV()">Export Products (CSV)</button>
+   <button onclick="document.getElementById('importFile').click()">Import Backup (JSON)</button>
+   <button class="primary" onclick="document.getElementById('importCSVFile').click()">Import Products (CSV)</button>
+   <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)">
+   <input id="importCSVFile" type="file" accept=".csv,text/csv" hidden onchange="importProductsCSV(event)">
    <button class="danger" onclick="resetDB()">Reset Everything</button>
   </div>
  </div>
@@ -846,6 +849,128 @@ function renderHistory(){
  <strong>${esc(x.name)}</strong>
  <p>${esc(x.type)}: ${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</p>
  <p>${date(x.date)}</p></div>`).join("")||"No price changes yet.";
+}
+
+// CSV product export/import. CSV columns are kept in this exact order.
+const CSV_PRODUCT_HEADERS = ["type","apiId","name","category","supplierPrice","currency"];
+
+function csvCell(value){
+ const s=String(value??"");
+ return '"' + s.replace(/"/g,'""') + '"';
+}
+function exportProductsCSV(){
+ const rows=[CSV_PRODUCT_HEADERS.join(",")];
+ db.products.forEach(p=>{
+  const type=p.type==="giftcard"?"giftcard":"game";
+  rows.push([
+   type,
+   p.apiId??"",
+   p.name??"",
+   p.category??"",
+   Number(p.supplier??0),
+   String(p.currency??"USD").toUpperCase()
+  ].map(csvCell).join(","));
+ });
+ const csv="\uFEFF"+rows.join("\r\n");
+ const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+ const a=document.createElement("a");
+ a.href=url;a.download="Gaming-Pasal-Products.csv";
+ document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ toast("CSV product export downloaded");
+}
+function parseCSV(text){
+ const input=String(text??"").replace(/^\uFEFF/,"");
+ const rows=[];let row=[],field="",quoted=false;
+ for(let i=0;i<input.length;i++){
+  const c=input[i],next=input[i+1];
+  if(quoted){
+   if(c==='"'&&next==='"'){field+='"';i++;}
+   else if(c==='"')quoted=false;
+   else field+=c;
+  }else{
+   if(c==='"'&&field==="")quoted=true;
+   else if(c===","){row.push(field);field="";}
+   else if(c==="\n"){row.push(field);rows.push(row);row=[];field="";}
+   else if(c==="\r"){/* ignore CR; LF ends the row */}
+   else field+=c;
+  }
+ }
+ if(quoted)throw new Error("CSV contains an unclosed quoted field.");
+ if(field!==""||row.length){row.push(field);rows.push(row);}
+ return rows.filter(r=>r.some(v=>String(v).trim()!==""));
+}
+function importProductsCSV(event){
+ const file=event.target.files?.[0];if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const parsed=parseCSV(reader.result);
+   if(parsed.length<2)throw new Error("CSV has no product rows.");
+   const headers=parsed[0].map(h=>String(h).trim());
+   const required=CSV_PRODUCT_HEADERS;
+   const indexes={};
+   required.forEach(h=>{
+    indexes[h]=headers.findIndex(x=>x.toLowerCase()===h.toLowerCase());
+    if(indexes[h]===-1)throw new Error("Missing CSV column: "+h);
+   });
+   const validCurrencies=new Set(["USD","NPR","INR","EUR","GBP","AUD","CAD","JPY","CNY"]);
+   const stats={imported:0,updated:0,skipped:0,unmatched:0};
+   const when=now();
+   for(let i=1;i<parsed.length;i++){
+    const cells=parsed[i];
+    const get=h=>String(cells[indexes[h]]??"").trim();
+    const type=normalizeSheetType(get("type"));
+    const apiId=get("apiId"),name=get("name"),category=get("category");
+    const rawPrice=get("supplierPrice");
+    const supplier=Number(rawPrice.replace(/,/g,""));
+    const currencyRaw=(get("currency")||"USD").toUpperCase();
+    const currency=validCurrencies.has(currencyRaw)?currencyRaw:"";
+    if(!type){stats.unmatched++;continue;}
+    if(!name||!category||rawPrice===""||!Number.isFinite(supplier)||supplier<0||!currency){
+     stats.skipped++;continue;
+    }
+    let product=null;
+    if(apiId){
+     const idMatch=db.products.find(x=>String(x.apiId??"").trim()===apiId);
+     if(idMatch&&idMatch.type!==type){stats.unmatched++;continue;}
+     product=idMatch||null;
+    }
+    if(!product)product=db.products.find(x=>x.type===type&&String(x.name??"").trim()===name)||null;
+    if(!product){
+     product={id:uid(),type,apiId,name,category,supplier,selling:supplier,currency,
+      status:"Active",created:when,updated:when,apiSource:"csv-import"};
+     db.products.push(product);
+     db.alerts.unshift({id:uid(),alertId:uid(),productId:product.id,section:type,name,
+      type:"New CSV Product",old:0,value:supplier,currency,date:when,
+      note:"New product imported from CSV file",read:false,isNewProduct:true});
+     stats.imported++;
+     continue;
+    }
+    let changed=false;
+    if(apiId&&String(product.apiId??"").trim()!==apiId){product.apiId=apiId;changed=true;}
+    if(product.category!==category){product.category=category;changed=true;}
+    const oldSupplier=Number(product.supplier)||0;
+    const oldCurrency=String(product.currency||"USD").toUpperCase();
+    if(Math.abs(oldSupplier-supplier)>0.000001||oldCurrency!==currency){
+     changeRecord(product,"Supplier Price",oldSupplier,supplier,when,"CSV supplier price import");
+     product.supplier=supplier;product.currency=currency;changed=true;
+    }
+    // Deliberately do not change product.selling for existing products.
+    if(changed){product.updated=when;stats.updated++;}
+    else stats.skipped++;
+   }
+   save();
+   toast("CSV import complete · Imported "+stats.imported+", Updated "+stats.updated+
+    ", Skipped "+stats.skipped+", Unmatched "+stats.unmatched);
+   alert("CSV import complete\n\nImported: "+stats.imported+"\nUpdated: "+stats.updated+
+    "\nSkipped: "+stats.skipped+"\nUnmatched: "+stats.unmatched+
+    "\n\nExisting selling prices were preserved.");
+  }catch(err){toast("CSV import failed: "+err.message);alert("CSV import failed: "+err.message);}
+  finally{event.target.value="";}
+ };
+ reader.onerror=()=>{toast("Could not read CSV file");event.target.value="";};
+ reader.readAsText(file);
 }
 
 // Export / import
