@@ -264,12 +264,6 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 }
 @media(max-width:380px){.actions{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.stat strong{font-size:22px}}
 
-
-.cloud-panel{border-color:rgba(53,217,154,.25);background:linear-gradient(135deg,rgba(53,217,154,.08),rgba(255,255,255,.025));}
-.cloud-panel .actions{display:flex;flex-wrap:wrap}.cloud-panel .actions button{flex:1 1 130px}
-#cloudSyncStatus.connected{color:var(--green);border-color:rgba(53,217,154,.45)}
-#cloudSyncStatus.error{color:var(--red);border-color:rgba(255,101,122,.45)}
-
 </style>
 </head>
 <body>
@@ -280,7 +274,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
   <div class="logo">GAMING <span>PASAL</span></div>
   <div class="muted">Games & Gift Cards · Inventory · Supplier Price Manager</div>
  </div>
- <span class="badge" id="databaseStatus">● Local Storage Active</span>
+ <span class="badge green">● Local Database Active</span>
 </header>
 
 <div class="nav">
@@ -296,20 +290,6 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 
 <!-- DASHBOARD -->
 <section class="page active" id="dashboard">
- <div class="glass cloud-panel" style="margin-bottom:16px">
-  <div class="row" style="align-items:center"><div><h2>☁️ Gaming Pasal Cloud Account</h2><p class="muted">Create an account or sign in to sync your products, prices, stock, notifications and history across devices.</p></div><span class="badge" id="cloudSyncStatus">Connecting…</span></div>
-  <div class="two">
-   <label>Account Email<input id="sbEmail" type="email" placeholder="you@example.com" autocomplete="email"></label>
-   <label>Password<input id="sbPassword" type="password" placeholder="Enter your password" autocomplete="current-password"></label>
-  </div>
-  <div class="actions">
-   <button class="primary" onclick="supabaseSignUp()">Create Account</button>
-   <button onclick="supabaseSignIn()">Sign In</button>
-   <button onclick="syncCloudNow()">Sync Now</button>
-   <button class="danger" onclick="supabaseSignOut()">Sign Out</button>
-  </div>
-  <p class="muted" id="cloudHelp">Only your email and password are needed here. Supabase connection settings are configured privately in the website source code.</p>
- </div>
  <div class="grid">
   <div class="stat"><strong id="totalGames">0</strong><small>Games Products</small></div>
   <div class="stat"><strong id="totalCards">0</strong><small>Gift Card Products</small></div>
@@ -680,7 +660,6 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 
 <div id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY="gaming_pasal_inventory_v2";
 let db={products:[],history:[],alerts:[]};
@@ -696,105 +675,6 @@ let inventoryCheckInProgress=false;
 const AUTO_INVENTORY_INTERVAL=10*60*1000;
 const AUTO_CATALOG_IMPORT_INTERVAL=60*60*1000;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
-let sbClient=null;
-let sbUser=null;
-let cloudSaveTimer=null;
-let cloudSyncBusy=false;
-// FRONTEND SUPABASE CONFIGURATION
-// Replace these two values once before publishing your website.
-// Use the Supabase Project URL and the public publishable/anon key only.
-// NEVER place your Supabase service_role / secret key in frontend code.
-const SUPABASE_URL = https://dbbizezwruyvtmidgkxm.supabase.co;
-const SUPABASE_ANON_KEY = sb_publishable_88jBYzvOC1XPphcoCkRWXg_gnXna4-q;
-
-function setCloudStatus(message,state=""){
- const badge=$("cloudSyncStatus"),head=$("databaseStatus");
- if(badge){badge.textContent=message;badge.className="badge "+state;}
- if(head)head.textContent=state==="connected"?"● Supabase Cloud Active":"● Local Storage Active";
-}
-async function connectSupabase(){
- if(!window.supabase?.createClient){setCloudStatus("Supabase library unavailable","error");toast("Supabase library could not load. Check your internet connection.");return false;}
- if(!SUPABASE_URL.startsWith("https://") || SUPABASE_URL.includes("YOUR_") || !SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes("YOUR_")){
-  setCloudStatus("Setup required","error");
-  const help=$("cloudHelp");
-  if(help)help.textContent="Website setup required: add your Supabase Project URL and public publishable/anon key to SUPABASE_URL and SUPABASE_ANON_KEY in the source code.";
-  return false;
- }
- try{
-  if(!sbClient){
-   sbClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-   sbClient.auth.onAuthStateChange((event,session)=>{
-    sbUser=session?.user||null;
-    if(sbUser){
-     setCloudStatus("Signed in · "+sbUser.email,"connected");
-     if(event==="SIGNED_IN")setTimeout(()=>pullCloudData().catch(e=>toast("Cloud load failed: "+e.message)),0);
-    }else setCloudStatus("Connected · Sign in required");
-   });
-  }
-  const {data,error}=await sbClient.auth.getSession();if(error)throw error;
-  sbUser=data.session?.user||null;
-  if(sbUser){
-   await pullCloudData();
-   setCloudStatus("Signed in · "+sbUser.email,"connected");
-   if($("cloudHelp"))$("cloudHelp").textContent="Your Gaming Pasal data is connected and syncing with Supabase.";
-  }else{
-   setCloudStatus("Connected · Sign in required");
-   if($("cloudHelp"))$("cloudHelp").textContent="Enter your email and password to create an account or sign in.";
-  }
-  return true;
- }catch(e){
-  setCloudStatus("Connection error","error");
-  toast("Supabase connection failed: "+e.message);
-  return false;
- }
-}
-async function supabaseSignUp(){
- if(!sbClient)await connectSupabase();
- if(!sbClient)return;
- const email=$("sbEmail").value.trim(),password=$("sbPassword").value;
- if(!email||password.length<8)return toast("Enter email and a password with at least 8 characters");
- const {data,error}=await sbClient.auth.signUp({email,password});
- if(error)return toast("Sign-up failed: "+error.message);
- if(data.session){await pullCloudData();setCloudStatus("Signed in · "+email,"connected");}toast(data.session?"Account created and signed in":"Account created. Check your email to confirm, then sign in.");
-}
-async function supabaseSignIn(){
- if(!sbClient){await connectSupabase();if(!sbClient)return;}
- const email=$("sbEmail").value.trim(),password=$("sbPassword").value;
- if(!email||!password)return toast("Enter your email and password");
- const {error}=await sbClient.auth.signInWithPassword({email,password});
- if(error)return toast("Sign-in failed: "+error.message);
- await pullCloudData();setCloudStatus("Signed in · "+email,"connected");toast("Signed in and cloud data synced");
-}
-async function supabaseSignOut(){if(!sbClient)return toast("Supabase is not connected");const {error}=await sbClient.auth.signOut();if(error)return toast(error.message);sbUser=null;setCloudStatus("Signed out");toast("Signed out. Local data remains on this device.");}
-function mergeRows(localRows,cloudRows){const map=new Map();[...(cloudRows||[]),...(localRows||[])].forEach(x=>{if(x?.id!==undefined)map.set(String(x.id),x)});return [...map.values()];}
-async function pullCloudData(){
- if(!sbClient||!sbUser||cloudSyncBusy)return;cloudSyncBusy=true;setCloudStatus("Loading cloud data…");
- try{
-  const {data,error}=await sbClient.from("dashboard_data").select("data,updated_at").eq("user_id",sbUser.id).maybeSingle();if(error)throw error;
-  if(data?.data){
-   const cloud=data.data;
-   db={products:mergeRows(db.products,cloud.products),history:mergeRows(db.history,cloud.history),alerts:mergeRows(db.alerts,cloud.alerts)};
-   try{localStorage.setItem(KEY,JSON.stringify(db));}catch(_){}
-   renderAll();
-   setCloudStatus("Synced · "+date(data.updated_at),"connected");
-  }else{await pushCloudData();setCloudStatus("Cloud database initialized","connected");}
- }finally{cloudSyncBusy=false;}
-}
-async function pushCloudData(){
- if(!sbClient||!sbUser)return;
- const payload={user_id:sbUser.id,data:{products:db.products,history:db.history,alerts:db.alerts},updated_at:now()};
- const {error}=await sbClient.from("dashboard_data").upsert(payload,{onConflict:"user_id"});if(error)throw error;
- setCloudStatus("Synced · "+date(payload.updated_at),"connected");
-}
-async function syncCloudNow(){
- if(!sbClient){await connectSupabase();if(!sbClient)return;}
- if(!sbUser)return toast("Please sign in to sync cloud data");
- try{await pushCloudData();toast("All dashboard data synced to Supabase");}catch(e){setCloudStatus("Sync failed","error");toast("Cloud sync failed: "+e.message);}
-}
-function scheduleCloudSave(){
- if(!sbClient||!sbUser||cloudSyncBusy)return;
- clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(async()=>{try{await pushCloudData();}catch(e){setCloudStatus("Sync failed","error");console.error("Supabase sync error",e);toast("Cloud sync failed. Local data is still saved.");}},900);
-}
 const $=id=>document.getElementById(id);
 
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
@@ -845,7 +725,6 @@ function save(){
  try{localStorage.setItem(KEY,JSON.stringify(db));}
  catch(e){toast("Could not save data: "+e.message);return;}
  renderAll();
- scheduleCloudSave();
 }
 
 function page(id,btn){
@@ -1941,7 +1820,6 @@ function renderAll(){
  renderAlerts();renderHistory();
 }
 load();renderAll();
-connectSupabase();
 updateProductOptions();
 if(apiSettings.url)startPriceMonitor(false);
 startAutomaticInventoryChecks();
@@ -1958,7 +1836,7 @@ loadG2GameNames();
  "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
  "getG2BulkServers","copyG2BulkServers","selectAllNotifications","clearNotificationSelection",
  "toggleAllVisibleNotifications","syncNotificationMaster","deleteSelectedNotifications",
- "deleteReadNotifications","deleteAllNotifications","connectSupabase","supabaseSignUp","supabaseSignIn","supabaseSignOut","syncCloudNow"
+ "deleteReadNotifications","deleteAllNotifications"
 ].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
 
 // Show unexpected JavaScript errors instead of leaving controls apparently unresponsive.
