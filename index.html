@@ -614,7 +614,7 @@ body.auth-modal-open{overflow:hidden}
 <section class="page" id="settings">
  <div class="glass">
   <h2>Database Settings</h2>
-  <p class="muted">Local browser storage. Export backups regularly.</p>
+  <p class="muted">Inventory, price history and notifications sync to your signed-in Supabase account. Sign in to sync across devices; browser cache is retained for faster loading.</p>
   <div class="actions">
    <button onclick="exportData()">Export All Data (JSON)</button>
    <button class="primary" onclick="exportProductsCSV()">Export Products (CSV)</button>
@@ -810,6 +810,47 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_88jBYzvOC1XPphcoCkRWXg_gnXna4-q
 let supabaseClient = null;
 let currentAuthMode = "signin";
 let currentAuthUser = null;
+let cloudSaveTimer = null;
+let cloudLoadVersion = 0;
+let recoverySession = false;
+let cloudReady = false;
+const CLOUD_TABLE = "gaming_pasal_data";
+function userCacheKey(userId){return KEY+"_user_"+userId;}
+async function loadCloudData(userId){
+ if(!supabaseClient||!userId)return false;
+ const version=++cloudLoadVersion;
+ try{
+  const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("payload").eq("user_id",userId).maybeSingle();
+  if(error)throw error;
+  if(version!==cloudLoadVersion||currentAuthUser?.id!==userId)return false;
+  if(data?.payload&&typeof data.payload==="object"){
+   db={products:Array.isArray(data.payload.products)?data.payload.products:[],history:Array.isArray(data.payload.history)?data.payload.history:[],alerts:Array.isArray(data.payload.alerts)?data.payload.alerts:[]};
+   localStorage.setItem(userCacheKey(userId),JSON.stringify(db));
+   cloudReady=true;renderAll();toast("Your Supabase data is loaded.");return true;
+  }
+  const legacyMigrated=localStorage.getItem("gamingPasalLegacyMigrated");
+  const legacy=legacyMigrated?null:JSON.parse(localStorage.getItem(KEY)||"null");
+  if(legacy&&Array.isArray(legacy.products)){
+   db={products:legacy.products,history:Array.isArray(legacy.history)?legacy.history:[],alerts:Array.isArray(legacy.alerts)?legacy.alerts:[]};
+   cloudReady=true;await saveCloudData(userId);localStorage.setItem("gamingPasalLegacyMigrated",userId);renderAll();toast("Existing inventory saved to your Supabase account.");return true;
+  }
+  db={products:[],history:[],alerts:[]};cloudReady=true;renderAll();return true;
+ }catch(error){console.error("Supabase data load failed:",error);cloudReady=false;toast("Cloud data could not load: "+error.message);return false;}
+}
+async function saveCloudData(userId=currentAuthUser?.id){
+ if(!supabaseClient||!userId||!cloudReady)return;
+ const payload={products:db.products||[],history:db.history||[],alerts:db.alerts||[]};
+ try{
+  localStorage.setItem(userCacheKey(userId),JSON.stringify(payload));
+  const {error}=await supabaseClient.from(CLOUD_TABLE).upsert({user_id:userId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+  if(error)throw error;
+ }catch(error){console.error("Supabase data save failed:",error);toast("Cloud save failed: "+error.message);}
+}
+function scheduleCloudSave(){
+ if(!currentAuthUser||!cloudReady)return;
+ clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudData(),500);
+}
+
 
 function authMessage(message, type="success"){
  const el=$("authMessage");
@@ -832,24 +873,20 @@ function closeAuthModal(){
  document.body.classList.remove("auth-modal-open");
 }
 function setAuthMode(mode){
- currentAuthMode=mode;
- clearAuthMessage();
- const isSignup=mode==="signup",isReset=mode==="reset";
- $("authTitle").textContent=isSignup?"Create your account":isReset?"Reset your password":"Welcome back";
- $("authIntro").textContent=isSignup?"Create a Gaming Pasal account using your email and password.":isReset?"Enter your email and we’ll send you a password reset link.":"Sign in to your Gaming Pasal account.";
- $("authPasswordLabel").hidden=isReset;
- $("authPassword").required=!isReset;
- $("authPassword").setAttribute("autocomplete",isSignup?"new-password":"current-password");
- $("authConfirmLabel").hidden=!isSignup;
- $("authConfirmPassword").required=isSignup;
- $("authSubmitButton").textContent=isSignup?"Create account":isReset?"Send reset link":"Sign in";
- $("authSwitchButton").hidden=isReset;
+ currentAuthMode=mode;clearAuthMessage();
+ const isSignup=mode==="signup",isReset=mode==="reset",isRecovery=mode==="recovery";
+ $("authTitle").textContent=isSignup?"Create your account":isRecovery?"Choose a new password":isReset?"Reset your password":"Welcome back";
+ $("authIntro").textContent=isSignup?"Create a Gaming Pasal account using your email and password.":isRecovery?"Enter a new password for your Gaming Pasal account.":isReset?"Enter your email and we’ll send you a password reset link.":"Sign in to your Gaming Pasal account.";
+ $("authEmailLabel").hidden=isRecovery;$("authEmail").required=!isRecovery;
+ $("authPasswordLabel").hidden=isReset;$("authPassword").required=!isReset;
+ $("authPassword").setAttribute("autocomplete",isSignup||isRecovery?"new-password":"current-password");
+ $("authConfirmLabel").hidden=!(isSignup||isRecovery);$("authConfirmPassword").required=isSignup||isRecovery;
+ $("authSubmitButton").textContent=isSignup?"Create account":isRecovery?"Update password":isReset?"Send reset link":"Sign in";
+ $("authSwitchButton").hidden=isReset||isRecovery;
  $("authSwitchButton").textContent=isSignup?"Already have an account? Sign in":"Create an account";
- $("authResetButton").hidden=isSignup||isReset;
- $("authPassword").value="";
- $("authConfirmPassword").value="";
- $("authFormArea").hidden=false;
- $("authSignedInArea").hidden=true;
+ $("authResetButton").hidden=isSignup||isReset||isRecovery;
+ $("authPassword").value="";$("authConfirmPassword").value="";
+ $("authFormArea").hidden=false;$("authSignedInArea").hidden=true;
 }
 function switchAuthMode(){setAuthMode(currentAuthMode==="signup"?"signin":"signup")}
 function showSignedInPanel(){
@@ -880,8 +917,13 @@ async function submitAuthForm(event){
  submit.textContent="Please wait…";
  clearAuthMessage();
  try{
-  if(currentAuthMode==="signup"){
-   if(password.length<6)throw new Error("Password must be at least 6 characters.");
+  if(currentAuthMode==="recovery"){
+   if(password.length<8)throw new Error("New password must be at least 8 characters.");
+   if(password!==$("authConfirmPassword").value)throw new Error("Passwords do not match.");
+   const {error}=await supabaseClient.auth.updateUser({password});if(error)throw error;
+   recoverySession=false;setAuthMode("signin");authMessage("Password updated successfully. Please sign in with your new password.");
+  }else if(currentAuthMode==="signup"){
+   if(password.length<8)throw new Error("Password must be at least 8 characters.");
    if(password!==$("authConfirmPassword").value)throw new Error("Passwords do not match.");
    const {data,error}=await supabaseClient.auth.signUp({
     email,password,
@@ -933,25 +975,28 @@ async function signOutUser(){
 async function initializeSupabaseAuth(){
  try{
   if(!window.supabase?.createClient)throw new Error("Supabase SDK could not load. Check your internet connection.");
-  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
-   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
-  });
-  const {data,error}=await supabaseClient.auth.getSession();
-  if(error)throw error;
-  updateAccountNav(data.session?.user||null);
-  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}});
+  const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
+  const initialUser=data.session?.user||null;updateAccountNav(initialUser);
+  if(initialUser)await loadCloudData(initialUser.id);
+  supabaseClient.auth.onAuthStateChange((event,session)=>{
    updateAccountNav(session?.user||null);
-   if($("authModal")?.classList.contains("show")&&session?.user)showSignedInPanel();
+   if(event==="PASSWORD_RECOVERY"){
+    recoverySession=true;openAuthModal();setAuthMode("recovery");authMessage("Recovery link verified. Choose a new password.");
+   }else if(event==="SIGNED_IN"&&session?.user){
+    if(!cloudReady||currentAuthUser?.id!==session.user.id){cloudReady=false;setTimeout(()=>loadCloudData(session.user.id),0);}
+    if($("authModal")?.classList.contains("show")&&!recoverySession)showSignedInPanel();
+   }else if(event==="SIGNED_OUT"){
+    cloudReady=false;cloudLoadVersion++;db={products:[],history:[],alerts:[]};renderAll();
+   }
   });
+  const hash=new URLSearchParams(location.hash.replace(/^#/,""));
+  if(hash.get("type")==="recovery"){recoverySession=true;openAuthModal();setAuthMode("recovery");authMessage("Recovery link detected. Choose a new password.");}
  }catch(error){
-  console.error("Supabase authentication setup failed:",error);
-  updateAccountNav(null);
-  const button=$("accountNavButton");
-  if(button)button.title="Supabase connection issue — click to view sign-in";
+  console.error("Supabase initialization failed:",error);updateAccountNav(null);
   if($("authModal"))authMessage(error.message||"Could not connect to Supabase.","error");
  }
 }
-
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
 function now(){return new Date().toISOString()}
 function date(v){
@@ -976,7 +1021,7 @@ function enableNotifications(){
 
 function load(){
  try{
-  const saved=JSON.parse(localStorage.getItem(KEY)||"null");
+  const saved=JSON.parse((currentAuthUser?localStorage.getItem(userCacheKey(currentAuthUser.id)):null)||localStorage.getItem(KEY)||"null");
   if(saved&&typeof saved==="object"){
    db={
     products:Array.isArray(saved.products)?saved.products:[],
@@ -997,9 +1042,9 @@ function load(){
  db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));
 }
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(db));}
- catch(e){toast("Could not save data: "+e.message);return;}
- renderAll();
+ try{localStorage.setItem(KEY,JSON.stringify(db));if(currentAuthUser)localStorage.setItem(userCacheKey(currentAuthUser.id),JSON.stringify(db));}
+ catch(e){toast("Could not save local cache: "+e.message);}
+ renderAll();scheduleCloudSave();
 }
 
 function page(id,btn){
