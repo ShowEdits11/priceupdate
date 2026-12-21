@@ -947,9 +947,9 @@ function changeRecord(p,type,old,value,when,note){
   parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
   type,old,value,currency:p.currency,date:when,note};
  db.history.unshift(h);
- db.alerts.unshift({...h,alertId:uid(),read:false});
- const direction=Number(value)>Number(old)?"increased":Number(value)<Number(old)?"decreased":"updated";
- if(type!=="Supplier Price")sendBrowserAlert("Gaming Pasal · Price "+direction,p.name+" · "+type+": "+cash(old,p.currency)+" → "+cash(value,p.currency),"price-"+p.id+"-"+when);
+ // Only Supplier Price changes create in-app notifications.
+ // Neither Supplier Price nor Selling Price changes trigger browser notifications.
+ if(type==="Supplier Price")db.alerts.unshift({...h,alertId:uid(),read:false});
 }
 
 function confirmPrice(){
