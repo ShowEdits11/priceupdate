@@ -115,6 +115,7 @@ footer{text-align:center;color:var(--muted);padding:25px;font-size:11px}
 .new-product-item strong{display:block;overflow-wrap:anywhere;font-size:13px}
 .new-product-item small{display:block;color:var(--muted);margin-top:5px;line-height:1.5}
 .new-product-item .new-product-badge{margin:0 0 8px}
+.hide-new-product{display:flex;align-items:center;gap:7px;margin:10px 0 0;color:var(--muted);font-size:11px}.hide-new-product input{width:auto;margin:0}
 .new-products-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .product-notice-name{padding:10px 12px;margin:10px 0;border-radius:10px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09)}
 .product-notice-name small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.6px;margin-bottom:4px}
@@ -264,6 +265,33 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 }
 @media(max-width:380px){.actions{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.stat strong{font-size:22px}}
 
+
+/* Three products per row on desktop; responsive glass product cards. */
+.product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px;align-items:stretch}
+.product-card{min-width:0;padding:13px;border:1px solid rgba(255,255,255,.13);border-radius:15px;background:linear-gradient(145deg,rgba(255,255,255,.085),rgba(255,255,255,.025));box-shadow:0 10px 28px rgba(0,0,0,.16);display:flex;flex-direction:column;gap:10px}
+.product-card.new-api-product{border-color:rgba(255,94,52,.55);box-shadow:inset 3px 0 var(--orange),0 10px 28px rgba(0,0,0,.16)}
+.product-card-top{display:flex;align-items:flex-start;gap:11px;min-width:0}
+.product-card-top .product-thumb,.product-card-top .product-thumb-placeholder{width:76px;height:76px;flex:0 0 76px}
+.product-card-name{min-width:0;flex:1}.product-card-name strong{display:block;overflow-wrap:anywhere;font-size:14px;line-height:1.35}
+.product-card-meta{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.product-card-prices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.product-card-prices>div{padding:9px;border-radius:10px;background:rgba(255,255,255,.045);min-width:0}
+.product-card-prices small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}.product-card-prices strong{font-size:13px;overflow-wrap:anywhere}
+.product-card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}.product-card-actions button{flex:1;min-width:65px;padding:9px 7px;font-size:12px}
+.product-card-select{display:flex;align-items:center;gap:7px;margin:0;font-size:11px}.product-card-select input{width:auto;margin:0}
+@media(max-width:900px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.product-card{padding:10px}.product-card-top{display:block}.product-card-top .product-thumb,.product-card-top .product-thumb-placeholder{width:100%;height:auto;aspect-ratio:1/1;margin-bottom:8px}.product-card-name strong{font-size:12px}.product-card-prices{grid-template-columns:1fr}.product-card-actions{display:grid;grid-template-columns:1fr 1fr}.product-card-actions button{min-width:0}}
+@media(max-width:360px){.product-grid{grid-template-columns:1fr}.product-card-top{display:flex}.product-card-top .product-thumb,.product-card-top .product-thumb-placeholder{width:64px;height:64px;flex:0 0 64px}}
+/* Uniform square product images and compact variant labels for Games + Gift Cards. */
+.product-thumb{width:58px;height:58px;aspect-ratio:1/1;object-fit:cover;display:block;border-radius:11px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.07);box-shadow:0 5px 16px rgba(0,0,0,.2)}
+.product-thumb-placeholder{width:58px;height:58px;aspect-ratio:1/1;display:grid;place-items:center;border-radius:11px;border:1px dashed rgba(255,255,255,.2);background:rgba(255,255,255,.045);font-size:23px}
+.product-title-cell{min-width:175px}.product-title-cell strong{display:block;overflow-wrap:anywhere}.product-variant{display:inline-flex;margin-top:5px;padding:3px 7px;border-radius:7px;background:rgba(125,150,255,.12);border:1px solid rgba(125,150,255,.2);color:var(--muted);font-size:10px;font-weight:700;max-width:220px;overflow-wrap:anywhere}
+.product-image-field{display:grid;grid-template-columns:1fr 74px;gap:10px;align-items:end}.product-image-preview{width:64px;height:64px;aspect-ratio:1/1;object-fit:cover;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.05)}
+@media(max-width:600px){.product-thumb,.product-thumb-placeholder{width:48px;height:48px}.product-image-preview{width:58px;height:58px}}
+/* Integrated calculator controls inherit Gaming Pasal glass styling. */
+#settings .stat strong{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
+#settings #calcSupplierPrice{margin-top:6px}
+#settings .stat{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))}
 </style>
 </head>
 <body>
@@ -380,16 +408,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    <button onclick="bulkPrice('game')">Bulk Price Update</button>
   </div>
   <div class="muted" id="gameCount"></div>
-  <div class="tablebox">
-   <table>
-    <thead><tr>
-     <th><input type="checkbox" onchange="master('game',this.checked)"></th>
-     <th>Game / Product</th><th>Category</th><th>Stock Qty</th><th>Supplier Price</th>
-     <th>Selling Price</th><th>Status</th><th>Last Updated</th><th>Action</th>
-    </tr></thead>
-    <tbody id="gameRows"></tbody>
-   </table>
-  </div>
+  <div id="gameRows" class="product-grid" aria-label="Games products"></div>
  </div>
 </section>
 
@@ -431,16 +450,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    <button onclick="bulkPrice('giftcard')">Bulk Price Update</button>
   </div>
   <div class="muted" id="cardCount"></div>
-  <div class="tablebox">
-   <table>
-    <thead><tr>
-     <th><input type="checkbox" onchange="master('giftcard',this.checked)"></th>
-     <th>Gift Card Product</th><th>Category</th><th>Stock Qty</th><th>Supplier Price</th>
-     <th>Selling Price</th><th>Status</th><th>Last Updated</th><th>Action</th>
-    </tr></thead>
-    <tbody id="cardRows"></tbody>
-   </table>
-  </div>
+  <div id="cardRows" class="product-grid" aria-label="Gift card products"></div>
  </div>
 </section>
 
@@ -560,13 +570,33 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    <button class="danger" onclick="resetDB()">Reset Everything</button>
   </div>
  </div>
+ <div class="glass" style="margin-top:16px">
+  <h2>🧮 Automatic Price Calculator</h2>
+  <p class="muted">Calculate supplier cost, the required 15% selling price, and the optional 10% comparison. Uses the website's glass theme.</p>
+  <div class="two">
+   <label>Supplier Price
+    <div class="row" style="gap:8px"><input id="calcSupplierPrice" type="number" min="0" step="any" placeholder="Enter supplier price"><button type="button" onclick="pasteCalculatorPrice()">Paste</button></div>
+   </label>
+   <label>Currency
+    <select id="calcCurrency"><option>USD</option><option>NPR</option><option>INR</option><option>EUR</option><option>GBP</option></select>
+   </label>
+  </div>
+  <div class="grid" style="margin-top:10px">
+   <div class="stat"><small>Supplier Price</small><strong id="calcOriginal">0.00</strong></div>
+   <div class="stat"><small>Selling Price (+15%)</small><strong class="green" id="calcPlus15">0.00</strong></div>
+   <div class="stat"><small>Alternative (+10%)</small><strong id="calcPlus10">0.00</strong></div>
+   <div class="stat"><small>Profit (+15%)</small><strong class="green" id="calcProfit">0.00</strong></div>
+  </div>
+  <div class="actions"><button onclick="copyCalculatorValue('original')">Copy Supplier Price</button><button class="primary" onclick="copyCalculatorValue('plus15')">Copy Selling Price</button><button onclick="copyCalculatorAll()">Copy All Prices</button></div>
+  <p class="muted" id="calculatorStatus" aria-live="polite">Prices calculate automatically as you type.</p>
+ </div>
  </section>
 
 
 <section class="page" id="apiimport">
  <div class="glass">
   <h2>⬇ G2Bulk · Product Sync Centre</h2>
-  <p class="muted">Automatically discover new Games and Gift Cards from G2Bulk, add them to the correct inventory section, and keep supplier prices updated. Your manually set selling prices are protected.</p>
+  <p class="muted">Automatically discover new Games and Gift Cards from G2Bulk, add them to the correct inventory section, and keep supplier prices updated. Selling Price is always 15% above Supplier Price.</p>
   <div class="api-welcome">
    <div class="api-step"><strong>✨ How automatic import works</strong><small>1. Connect to the live G2Bulk catalogue. 2. Compare API IDs with saved products. 3. Add newly discovered products and highlight them. 4. Update supplier prices while keeping selling prices unchanged.</small></div>
    <div class="api-step"><strong>🔔 New product alerts</strong><small>New items appear in Notifications and are highlighted in the Games / Gift Cards lists. Enable browser permission to receive a desktop notification when a new item is discovered.</small><div class="actions"><button onclick="enableNotifications()">🔔 Enable Browser Alerts</button></div></div>
@@ -584,10 +614,10 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
     <select id="apiImportType"><option value="all">Games + Gift Cards</option><option value="game">Games only</option><option value="giftcard">Gift Cards only</option></select>
    </label>
    <label>Initial Selling Price Markup (%)
-    <input id="apiMarkup" type="number" min="0" max="1000" step="0.1" value="0">
+    <input id="apiMarkup" type="number" min="15" max="15" step="0.1" value="15" readonly>
    </label>
   </div>
-  <p class="muted">API prices are imported in USD. Markup is applied only when a product is first created. Later syncs update supplier prices but preserve your selling prices.</p>
+  <p class="muted">API prices are imported in USD. Selling Price is always calculated at 15% above Supplier Price. Later supplier price syncs automatically recalculate selling price.</p>
   <div class="actions">
    <button class="primary" id="apiImportButton" onclick="importG2BulkCatalog()">Fetch API & Import Products</button>
     <button onclick="checkAllProducts()">⚡ Check All Stock & Prices</button>
@@ -636,6 +666,12 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
   <input id="editType" type="hidden">
   <label>Product Name<input id="pName" placeholder="Product name"></label>
   <label>Category<input id="pCategory" placeholder="Product category"></label>
+  <label>Variant / Denomination<input id="pVariant" placeholder="Example: 1000 Diamonds, 1 Month, Standard Edition"></label>
+  <div class="product-image-field">
+   <label>Product Image URL<input id="pImageUrl" type="url" placeholder="https://example.com/product-image.jpg" oninput="previewProductImage()"></label>
+   <img id="pImagePreview" class="product-image-preview" alt="Product image preview" hidden>
+  </div>
+  <div class="muted">Use a direct image URL. All product images display in the same square 1:1 size for easy visual scanning.</div>
   <div class="two">
    <label>Supplier Price<input id="pSupplier" type="number" min="0" step=".01" value="0"></label>
    <label>Selling Price<input id="pSelling" type="number" min="0" step=".01" value="0"></label>
@@ -747,6 +783,9 @@ function openProduct(type,pid){
  $("modalTitle").textContent=p?"Edit Product":type==="game"?"Add Game Product":"Add Gift Card";
  $("pName").value=p?.name||"";
  $("pCategory").value=p?.category||"";
+ $("pVariant").value=p?.denominationName||p?.variant||"";
+ $("pImageUrl").value=p?.imageUrl||"";
+ previewProductImage();
  $("pSupplier").value=p?.supplier??0;
  $("pSelling").value=p?.selling??0;
  $("pCurrency").value=p?.currency||"USD";
@@ -754,13 +793,20 @@ function openProduct(type,pid){
  $("pStock").value=p?.stock??"";
  $("modal").classList.add("show");
 }
+function previewProductImage(){
+ const img=$("pImagePreview"),url=$("pImageUrl").value.trim();
+ if(url&&/^https?:\/\//i.test(url)){img.src=url;img.hidden=false;img.onerror=()=>{img.hidden=true}}else{img.removeAttribute("src");img.hidden=true}
+}
+function safeProductImage(url){const value=String(url||"").trim();return /^https?:\/\//i.test(value)?value:""}
 function closeModal(){$("modal").classList.remove("show")}
 
 function saveProduct(){
  const name=$("pName").value.trim(),category=$("pCategory").value.trim();
- const supplier=Number($("pSupplier").value),selling=Number($("pSelling").value);
+ const supplier=Number($("pSupplier").value);
  if(!name||!category)return toast("Enter product name and category");
- if(!Number.isFinite(supplier)||supplier<0||!Number.isFinite(selling)||selling<0)return toast("Invalid price");
+ if(!Number.isFinite(supplier)||supplier<0)return toast("Invalid supplier price");
+ const selling=Math.round(supplier*1.15*100)/100;
+ $("pSelling").value=selling.toFixed(2);
 
  const pid=$("editId").value;
  const old=db.products.find(p=>p.id===pid);
@@ -773,6 +819,7 @@ function saveProduct(){
  const p={
   id:pid||uid(),type:$("editType").value,name,category,
   supplier,selling,currency:$("pCurrency").value,
+  variant:$("pVariant").value.trim(),denominationName:$("pVariant").value.trim(),imageUrl:safeProductImage($("pImageUrl").value),
   status,stock,
   created:old?.created||now(),updated:now()
  };
@@ -787,12 +834,15 @@ function saveProduct(){
     note:oldStatus!==status?("Stock status changed: "+oldStatus+" → "+status):"Stock quantity updated",
     read:false,isStockUpdate:true,oldStatus,newStatus:status};
    db.alerts.unshift(stockAlert);
-   if("Notification" in window&&Notification.permission==="granted"){
-    try{new Notification("Gaming Pasal · Stock Updated",{body:name+" · "+status+(stock===null?"":" · Qty: "+stock)});}catch(e){}
-   }
+   if(status==="Out of Stock"&&oldStatus!=="Out of Stock")sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" is now out of stock.","out-of-stock-"+p.id);
+   else if(status!==oldStatus)sendBrowserAlert("Gaming Pasal · Stock Updated",name+" · "+status+(stock===null?"":" · Qty: "+stock),"stock-update-"+p.id);
   }
  }else{
   db.products.push(p);
+  p.isNewProduct=true;p.newProductAt=when;
+  db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,parentProductName:p.name,denominationName:"",type:"New Product",old:0,value:supplier,currency:p.currency,date:when,note:"New product added manually",read:false,isNewProduct:true});
+  sendBrowserAlert("Gaming Pasal · NEW PRODUCT",p.name+" was added to "+(p.type==="game"?"Games":"Gift Cards")+".","new-product-"+p.id);
+  if(status==="Out of Stock")sendBrowserAlert("Gaming Pasal · OUT OF STOCK",p.name+" was added with Out of Stock status.","out-of-stock-"+p.id);
   if(status==="Out of Stock"||stock!==null){
    db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
     parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
@@ -818,25 +868,24 @@ function list(type){
 }
 
 function renderInventory(type){
- const items=list(type),rows=$(type==="game"?"gameRows":"cardRows");
- $(type==="game"?"gameCount":"cardCount").textContent=items.length+" products displayed";
- rows.innerHTML=items.length?items.map(p=>`
- <tr class="${p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000?'new-api-product':''}">
- <td><input type="checkbox" ${selected[type].has(p.id)?"checked":""} onchange="selectOne('${type}','${p.id}',this.checked)"></td>
- <td><strong>${esc(p.name)}</strong>${p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000?'<span class="new-product-badge">✦ NEW</span>':''}</td>
- <td>${esc(p.category)}</td>
- <td>${p.stock===null||p.stock===undefined?'<span class="stock-pill na">Not tracked</span>':(Number(p.stock)<=0?'<span class="stock-pill out">● OUT · 0</span>':'<span class="stock-pill in">● '+esc(p.stock)+' available</span>')}</td>
- <td>${cash(p.supplier,p.currency)}</td>
- <td><strong>${cash(p.selling,p.currency)}</strong></td>
- <td><span class="badge">${esc(p.status)}</span></td>
- <td>${date(p.updated)}</td>
- <td>
- <button onclick="openProduct('${type}','${p.id}')">Edit</button>
- <button onclick="startUpdate('${type}','${p.id}')">Price</button>
- <button class="danger" onclick="deleteOne('${p.id}')">✕</button>
- </td>
- </tr>`).join(""):'<tr><td colspan="9" class="empty">No products found. Add your first product.</td></tr>';
-
+ const items=list(type),box=$(type==="game"?"gameRows":"cardRows");
+ $(type==="game"?"gameCount":"cardCount").textContent=items.length+" products displayed · 3 per row on desktop";
+ box.innerHTML=items.length?items.map(p=>{
+  const isNew=p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000;
+  const image=safeProductImage(p.imageUrl);
+  const stock=p.stock===null||p.stock===undefined?'<span class="stock-pill na">Not tracked</span>':(Number(p.stock)<=0?'<span class="stock-pill out">● OUT · 0</span>':'<span class="stock-pill in">● '+esc(p.stock)+' available</span>');
+  return `<article class="product-card ${isNew?'new-api-product':''}">
+   <div class="product-card-top">
+    ${image?`<img class="product-thumb" src="${esc(image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.outerHTML='<div class=&quot;product-thumb-placeholder&quot;>🖼️</div>'">`:`<div class="product-thumb-placeholder">${type==="game"?"🎮":"🎁"}</div>`}
+    <div class="product-card-name"><strong>${esc(p.name)}</strong>${p.denominationName||p.variant?`<span class="product-variant">${esc(p.denominationName||p.variant)}</span>`:""}${isNew?'<div style="margin-top:6px"><span class="new-product-badge">✦ NEW</span></div>':''}</div>
+   </div>
+   <div class="product-card-meta"><span class="badge">${esc(p.category||"Uncategorized")}</span><span class="badge">${esc(p.status||"Active")}</span>${stock}</div>
+   <div class="product-card-prices"><div><small>Supplier Price</small><strong>${cash(p.supplier,p.currency)}</strong></div><div><small>Selling Price</small><strong>${cash(p.selling,p.currency)}</strong></div></div>
+   <div class="muted">Updated: ${date(p.updated)}</div>
+   <label class="product-card-select"><input type="checkbox" ${selected[type].has(p.id)?"checked":""} onchange="selectOne('${type}','${p.id}',this.checked)"> Select product</label>
+   <div class="product-card-actions"><button onclick="openProduct('${type}','${p.id}')">Edit</button><button onclick="startUpdate('${type}','${p.id}')">Price</button><button class="danger" onclick="deleteOne('${p.id}')">Delete</button></div>
+  </article>`;
+ }).join(""):'<div class="empty" style="grid-column:1/-1">No products found. Add your first product.</div>';
  const cat=$(type==="game"?"gameCategory":"cardCategory");
  const old=cat.value;
  const cats=[...new Set(db.products.filter(p=>p.type===type).map(p=>p.category))];
@@ -904,8 +953,10 @@ function changeRecord(p,type,old,value,when,note){
 function confirmPrice(){
  const p=db.products.find(x=>x.id===$("updateId").value);
  if(!p)return toast("Select product");
- const supplier=Number($("newSupplier").value),selling=Number($("newSelling").value);
- if(!Number.isFinite(supplier)||supplier<0||!Number.isFinite(selling)||selling<0)return toast("Enter valid prices");
+ const supplier=Number($("newSupplier").value);
+ if(!Number.isFinite(supplier)||supplier<0)return toast("Enter a valid supplier price");
+ const selling=Math.round(supplier*1.15*100)/100;
+ $("newSelling").value=selling.toFixed(2);
  const currency=$("updateCurrency").value,when=now();
  const note=$("updateNote").value||"Manual price update";
  const oldSupplier=p.supplier,oldSelling=p.selling;
@@ -930,7 +981,7 @@ function bulkPrice(type){
   if(!p)return;
   const old=p.supplier,oldS=p.selling;
   p.supplier=Math.round(old*(1+percent/100)*100)/100;
-  p.selling=Math.round(oldS*(1+percent/100)*100)/100;
+  p.selling=Math.round(p.supplier*1.15*100)/100;
   changeRecord(p,"Supplier Price",old,p.supplier,when,"Bulk update "+percent+"%");
   changeRecord(p,"Selling Price",oldS,p.selling,when,"Bulk update "+percent+"%");
   p.updated=when;
@@ -1554,7 +1605,7 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
  if(!Number.isFinite(price)||price<0)return "skip";
  const when=now();
  if(found){
-  if(Math.abs(Number(found.supplier)-price)>0.000001){const old=Number(found.supplier)||0;changeRecord(found,"Supplier Price",old,price,when,"G2Bulk live catalogue sync");found.supplier=price;found.updated=when;}
+  if(Math.abs(Number(found.supplier)-price)>0.000001){const old=Number(found.supplier)||0,oldSelling=Number(found.selling)||0,newSelling=Math.round(price*1.15*100)/100;changeRecord(found,"Supplier Price",old,price,when,"G2Bulk live catalogue sync");changeRecord(found,"Selling Price",oldSelling,newSelling,when,"Automatic 15% selling markup");found.supplier=price;found.selling=newSelling;found.updated=when;}
   found.type=type;found.name=name;found.parentProductName=parentProductName||found.parentProductName||name;found.denominationName=denominationName||found.denominationName||"";found.category=category||found.category||"Uncategorised";
   const previousStock=found.stock??null,previousStatus=found.status||"Active";
   if(stock!==undefined&&stock!==null)found.stock=Number(stock);found.faceValue=faceValue??found.faceValue;found.gameCode=gameCode??found.gameCode;
@@ -1577,7 +1628,7 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
   return "updated";
  }
  const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,parentProductName:parentProductName||name,denominationName:denominationName||"",category:category||"Uncategorised",supplier:price,
-  selling:Math.round(price*(1+(markup/100))*10000)/10000,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
+  selling:Math.round(price*1.15*100)/100,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
   faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
   description:description??"",imageUrl:imageUrl??null,created:when,updated:when,isNewProduct:true,newProductAt:when};
  db.products.push(createdProduct);
@@ -1776,9 +1827,16 @@ async function copyG2BulkServers(){
 
 
 // New products discovered in the last 24 hours — dashboard list + clipboard export.
+function getHiddenNewProductIds(){try{return new Set(JSON.parse(localStorage.getItem("gamingPasalHiddenNewProducts")||"[]"));}catch(e){return new Set();}}
+function hideNewProductHere(id,checked){
+ const hidden=getHiddenNewProductIds();
+ if(checked)hidden.add(id);else hidden.delete(id);
+ localStorage.setItem("gamingPasalHiddenNewProducts",JSON.stringify([...hidden]));
+ renderDashboardNewProducts();
+}
 function getNewProducts24h(){
- const cutoff=Date.now()-24*60*60*1000;
- return db.products.filter(p=>p.isNewProduct&&p.newProductAt&&new Date(p.newProductAt).getTime()>=cutoff)
+ const cutoff=Date.now()-24*60*60*1000,hidden=getHiddenNewProductIds();
+ return db.products.filter(p=>p.isNewProduct&&!hidden.has(p.id)&&p.newProductAt&&new Date(p.newProductAt).getTime()>=cutoff)
   .sort((a,b)=>new Date(b.newProductAt)-new Date(a.newProductAt));
 }
 function renderDashboardNewProducts(){
@@ -1790,6 +1848,7 @@ function renderDashboardNewProducts(){
   ${p.denominationName?`<small>Denomination: <b>${esc(p.denominationName)}</b></small>`:""}
   <small>${p.type==="game"?"🎮 Game":"🎁 Gift Card"} · API ID: ${esc(p.apiId||"—")}</small>
   <small>Added: ${date(p.newProductAt)}</small>
+  <label class="hide-new-product"><input type="checkbox" onchange="hideNewProductHere('${p.id}',this.checked)"> Don't show here</label>
  </article>`).join(""):'<div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours. New G2Bulk items will appear here automatically.</div>';
 }
 async function copyNewProducts24h(){
@@ -1805,6 +1864,32 @@ async function copyNewProducts24h(){
   toast(items.length+" new product name(s) copied");
  }catch(e){toast("Copy was blocked by the browser. Please allow clipboard access.");}
 }
+
+// Settings price calculator (based on the uploaded calculator, integrated into site theme).
+let calculatorValues=null;
+function calculateSettingsPrice(){
+ const raw=$("calcSupplierPrice")?.value?.trim()||"",price=Number(raw),valid=raw!==""&&Number.isFinite(price)&&price>=0;
+ const currency=$("calcCurrency")?.value||"USD";
+ if(!valid){["calcOriginal","calcPlus15","calcPlus10","calcProfit"].forEach(id=>{if($(id))$(id).textContent="0.00";});calculatorValues=null;return;}
+ calculatorValues={original:price,plus15:Math.round(price*1.15*100)/100,plus10:Math.round(price*1.10*100)/100,profit:Math.round(price*.15*100)/100,currency};
+ $("calcOriginal").textContent=cash(calculatorValues.original,currency);
+ $("calcPlus15").textContent=cash(calculatorValues.plus15,currency);
+ $("calcPlus10").textContent=cash(calculatorValues.plus10,currency);
+ $("calcProfit").textContent=cash(calculatorValues.profit,currency);
+}
+async function calculatorCopy(text,message){
+ try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);else{const a=document.createElement("textarea");a.value=text;a.style.position="fixed";a.style.left="-9999px";document.body.appendChild(a);a.select();if(!document.execCommand("copy"))throw Error("Copy blocked");a.remove();}$("calculatorStatus").textContent=message;}
+ catch(e){$("calculatorStatus").textContent="Clipboard blocked. Select the price and copy manually.";}
+}
+function copyCalculatorValue(key){if(!calculatorValues)return toast("Enter a supplier price first");calculatorCopy(calculatorValues[key].toFixed(2),"Price copied.");}
+function copyCalculatorAll(){if(!calculatorValues)return toast("Enter a supplier price first");const c=calculatorValues;calculatorCopy(["Supplier Price: "+c.original.toFixed(2),"Selling Price (+15%): "+c.plus15.toFixed(2),"Alternative (+10%): "+c.plus10.toFixed(2),"Profit: "+c.profit.toFixed(2)].join("\n"),"All calculated prices copied.");}
+function extractCalculatorPrice(text){const m=String(text).replace(/[，٬]/g,",").replace(/[．]/g,".").match(/\d[\d,]*(?:\.\d+)?/);if(!m)return null;const n=Number(m[0].replace(/,/g,""));return Number.isFinite(n)&&n>=0?n:null;}
+async function pasteCalculatorPrice(){try{if(!navigator.clipboard?.readText)throw Error("Clipboard unavailable");const value=await navigator.clipboard.readText(),n=extractCalculatorPrice(value);if(n===null){$("calculatorStatus").textContent="No valid price found in clipboard.";return;}$("calcSupplierPrice").value=n;calculateSettingsPrice();$("calculatorStatus").textContent="Supplier price pasted.";}catch(e){$("calculatorStatus").textContent="Clipboard access blocked. Click the field and press Ctrl+V.";}}
+$("calcSupplierPrice")?.addEventListener("input",calculateSettingsPrice);
+$("calcCurrency")?.addEventListener("change",calculateSettingsPrice);
+// Keep suggested selling price visible while editing supplier prices.
+$("pSupplier")?.addEventListener("input",e=>{$("pSelling").value=(Math.round((Number(e.target.value)||0)*1.15*100)/100).toFixed(2);});
+$("newSupplier")?.addEventListener("input",e=>{$("newSelling").value=(Math.round((Number(e.target.value)||0)*1.15*100)/100).toFixed(2);});
 
 // Render
 function renderAll(){
@@ -1836,7 +1921,7 @@ loadG2GameNames();
  "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
  "getG2BulkServers","copyG2BulkServers","selectAllNotifications","clearNotificationSelection",
  "toggleAllVisibleNotifications","syncNotificationMaster","deleteSelectedNotifications",
- "deleteReadNotifications","deleteAllNotifications"
+ "deleteReadNotifications","deleteAllNotifications","calculateSettingsPrice","copyCalculatorValue","copyCalculatorAll","pasteCalculatorPrice"
 ].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
 
 // Show unexpected JavaScript errors instead of leaving controls apparently unresponsive.
