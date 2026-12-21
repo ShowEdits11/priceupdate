@@ -294,6 +294,56 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 #settings .stat strong{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
 #settings #calcSupplierPrice{margin-top:6px}
 #settings .stat{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))}
+
+/* Supabase account menu and viewport-safe authentication popup */
+.nav{z-index:100}
+.nav .account-nav-button{margin-left:auto;display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.09);font-weight:700}
+.account-avatar{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:50%;background:rgba(255,94,52,.2);font-size:14px}
+
+/* The auth layer is a viewport-level overlay, above the sticky navigation. */
+.auth-modal{
+ position:fixed!important;inset:0!important;z-index:99999!important;
+ display:none;align-items:center;justify-content:center;
+ padding:clamp(10px,3vh,28px) 12px;
+ background:rgba(2,5,12,.78);
+ -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+ overflow-y:auto;overscroll-behavior:contain;
+}
+.auth-modal.show{display:flex!important}
+.auth-modal .modalbox{
+ position:relative;isolation:isolate;
+ width:min(100%,440px);max-width:440px;
+ max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);
+ margin:auto;padding:22px;
+ overflow-y:auto;overflow-x:hidden;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;
+ box-shadow:0 24px 80px rgba(0,0,0,.58),0 0 0 1px rgba(255,255,255,.08);
+}
+.auth-modal .close{position:sticky;top:0;float:right;z-index:2;margin:-4px -4px 0 10px}
+.auth-modal h2{margin:4px 0 7px}
+.auth-modal .auth-intro{color:var(--muted);font-size:12px;line-height:1.6;margin:0 0 17px}
+.auth-modal .auth-submit{width:100%;margin-top:7px;background:linear-gradient(135deg,#ff754b,#f04c2b);border-color:#ff754b;font-weight:800}
+.auth-modal .auth-switch{width:100%;margin-top:9px}
+.auth-modal .auth-message{display:none;margin:12px 0 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.auth-modal .auth-message.show{display:block}
+.auth-modal .auth-message.error{border-color:#ff657a66;color:#ff9baa;background:#ff657a12}
+.auth-modal .auth-message.success{border-color:#35d99a66;color:#73e9ba;background:#35d99a12}
+.auth-user-card{padding:13px;border:1px solid var(--border);border-radius:12px;background:#ffffff08;margin:15px 0}
+.auth-user-card strong{display:block;overflow-wrap:anywhere}
+.auth-user-card small{display:block;color:var(--muted);margin-top:5px}
+body.auth-modal-open{overflow:hidden}
+@media(max-width:600px){
+ .auth-modal{align-items:center;padding:10px}
+ .auth-modal .modalbox{width:100%;max-width:440px;max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);padding:17px}
+ .nav .account-nav-button{margin-left:0}
+}
+@media(max-height:520px){
+ .auth-modal{align-items:flex-start}
+ .auth-modal .modalbox{margin:auto}
+}
+
 </style>
 </head>
 <body>
@@ -316,6 +366,9 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
  <button onclick="page('history',this)">Price History</button>
  <button onclick="page('settings',this)">Settings</button>
  <button onclick="page('apiimport',this)">⬇ API Import</button>
+ <button type="button" class="account-nav-button" id="accountNavButton" onclick="openAuthModal()">
+  <span class="account-avatar">👤</span><span id="accountNavLabel">Sign in / Sign up</span>
+ </button>
 </div>
 
 <!-- DASHBOARD -->
@@ -659,6 +712,41 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 <footer>GAMING PASAL · YOUR GAMING COMPANION</footer>
 </div>
 
+
+<!-- SUPABASE AUTHENTICATION MODAL -->
+<div class="modal auth-modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" onclick="if(event.target===this)closeAuthModal()">
+ <div class="glass modalbox">
+  <button type="button" class="close" aria-label="Close" onclick="closeAuthModal()">✕</button>
+  <div class="logo" style="font-size:20px;margin-bottom:13px">GAMING <span>PASAL</span></div>
+  <h2 id="authTitle">Welcome back</h2>
+  <p class="auth-intro" id="authIntro">Sign in to your Gaming Pasal account.</p>
+  <div id="authFormArea">
+   <form id="authForm" onsubmit="submitAuthForm(event)">
+    <label id="authEmailLabel">Email address
+     <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com" required>
+    </label>
+    <label id="authPasswordLabel">Password
+     <input id="authPassword" type="password" autocomplete="current-password" minlength="6" placeholder="At least 6 characters" required>
+    </label>
+    <label id="authConfirmLabel" hidden>Confirm password
+     <input id="authConfirmPassword" type="password" autocomplete="new-password" minlength="6" placeholder="Enter password again">
+    </label>
+    <button class="auth-submit" id="authSubmitButton" type="submit">Sign in</button>
+   </form>
+   <button type="button" class="auth-switch" id="authSwitchButton" onclick="switchAuthMode()">Create an account</button>
+   <button type="button" class="auth-switch" id="authResetButton" onclick="setAuthMode('reset')">Forgot password?</button>
+  </div>
+  <div id="authSignedInArea" hidden>
+   <div class="auth-user-card">
+    <strong id="authUserEmail"></strong>
+    <small id="authUserStatus">Signed in with Supabase</small>
+   </div>
+   <button type="button" class="auth-submit" onclick="signOutUser()">Sign out</button>
+  </div>
+  <div id="authMessage" class="auth-message" role="status" aria-live="polite"></div>
+ </div>
+</div>
+
 <!-- PRODUCT MODAL -->
 <div class="modal" id="modal">
  <div class="glass modalbox">
@@ -698,6 +786,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 
 <div id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY="gaming_pasal_inventory_v2";
 let db={products:[],history:[],alerts:[]};
@@ -714,6 +803,154 @@ const AUTO_INVENTORY_INTERVAL=10*60*1000;
 const AUTO_CATALOG_IMPORT_INTERVAL=60*60*1000;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
 const $=id=>document.getElementById(id);
+
+// Supabase email/password authentication. The publishable key is designed for browser use.
+const SUPABASE_URL = "https://dbbizezwruyvtmidgkxm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_88jBYzvOC1XPphcoCkRWXg_gnXna4-q";
+let supabaseClient = null;
+let currentAuthMode = "signin";
+let currentAuthUser = null;
+
+function authMessage(message, type="success"){
+ const el=$("authMessage");
+ if(!el)return;
+ el.textContent=message;
+ el.className="auth-message show "+type;
+}
+function clearAuthMessage(){
+ const el=$("authMessage");
+ if(el){el.textContent="";el.className="auth-message";}
+}
+function openAuthModal(){
+ $("authModal").classList.add("show");
+ clearAuthMessage();
+ if(currentAuthUser)showSignedInPanel();
+ else setAuthMode("signin");
+}
+function closeAuthModal(){
+ $("authModal").classList.remove("show");
+ document.body.classList.remove("auth-modal-open");
+}
+function setAuthMode(mode){
+ currentAuthMode=mode;
+ clearAuthMessage();
+ const isSignup=mode==="signup",isReset=mode==="reset";
+ $("authTitle").textContent=isSignup?"Create your account":isReset?"Reset your password":"Welcome back";
+ $("authIntro").textContent=isSignup?"Create a Gaming Pasal account using your email and password.":isReset?"Enter your email and we’ll send you a password reset link.":"Sign in to your Gaming Pasal account.";
+ $("authPasswordLabel").hidden=isReset;
+ $("authPassword").required=!isReset;
+ $("authPassword").setAttribute("autocomplete",isSignup?"new-password":"current-password");
+ $("authConfirmLabel").hidden=!isSignup;
+ $("authConfirmPassword").required=isSignup;
+ $("authSubmitButton").textContent=isSignup?"Create account":isReset?"Send reset link":"Sign in";
+ $("authSwitchButton").hidden=isReset;
+ $("authSwitchButton").textContent=isSignup?"Already have an account? Sign in":"Create an account";
+ $("authResetButton").hidden=isSignup||isReset;
+ $("authPassword").value="";
+ $("authConfirmPassword").value="";
+ $("authFormArea").hidden=false;
+ $("authSignedInArea").hidden=true;
+}
+function switchAuthMode(){setAuthMode(currentAuthMode==="signup"?"signin":"signup")}
+function showSignedInPanel(){
+ $("authTitle").textContent="Your account";
+ $("authIntro").textContent="You are signed in to Gaming Pasal.";
+ $("authFormArea").hidden=true;
+ $("authSignedInArea").hidden=false;
+ $("authUserEmail").textContent=currentAuthUser?.email||"Signed-in user";
+ $("authUserStatus").textContent="Authenticated with Supabase";
+ clearAuthMessage();
+}
+function updateAccountNav(user){
+ currentAuthUser=user||null;
+ const label=$("accountNavLabel");
+ if(label)label.textContent=user?(user.email?.split("@")[0]||"My account"):"Sign in / Sign up";
+ const button=$("accountNavButton");
+ if(button)button.title=user?`Signed in as ${user.email}`:"Sign in or create an account";
+}
+async function submitAuthForm(event){
+ event.preventDefault();
+ if(!supabaseClient)return authMessage("Supabase is not connected. Check the project URL and publishable key.", "error");
+ const email=$("authEmail").value.trim();
+ const password=$("authPassword").value;
+ const submit=$("authSubmitButton");
+ if(!email)return authMessage("Enter your email address.","error");
+ submit.disabled=true;
+ const oldText=submit.textContent;
+ submit.textContent="Please wait…";
+ clearAuthMessage();
+ try{
+  if(currentAuthMode==="signup"){
+   if(password.length<6)throw new Error("Password must be at least 6 characters.");
+   if(password!==$("authConfirmPassword").value)throw new Error("Passwords do not match.");
+   const {data,error}=await supabaseClient.auth.signUp({
+    email,password,
+    options:{emailRedirectTo:window.location.origin+window.location.pathname}
+   });
+   if(error)throw error;
+   if(data.session){
+    updateAccountNav(data.user);
+    authMessage("Account created and signed in successfully.");
+    setTimeout(closeAuthModal,900);
+   }else{
+    setAuthMode("signin");
+    authMessage("Account created. Check your email and click the confirmation link, then sign in.");
+   }
+  }else if(currentAuthMode==="reset"){
+   const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{
+    redirectTo:window.location.origin+window.location.pathname
+   });
+   if(error)throw error;
+   authMessage("If an account exists for this email, a password reset link has been sent.");
+  }else{
+   const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
+   if(error)throw error;
+   updateAccountNav(data.user);
+   showSignedInPanel();
+   authMessage("You are now signed in.");
+  }
+ }catch(error){
+  authMessage(error?.message||"Authentication failed. Please try again.","error");
+ }finally{
+  submit.disabled=false;
+  submit.textContent=oldText;
+ }
+}
+async function signOutUser(){
+ if(!supabaseClient)return;
+ const button=document.querySelector("#authSignedInArea .auth-submit");
+ if(button)button.disabled=true;
+ const {error}=await supabaseClient.auth.signOut();
+ if(error){
+  authMessage(error.message,"error");
+  if(button)button.disabled=false;
+  return;
+ }
+ updateAccountNav(null);
+ setAuthMode("signin");
+ authMessage("You have been signed out.");
+}
+async function initializeSupabaseAuth(){
+ try{
+  if(!window.supabase?.createClient)throw new Error("Supabase SDK could not load. Check your internet connection.");
+  supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{
+   auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}
+  });
+  const {data,error}=await supabaseClient.auth.getSession();
+  if(error)throw error;
+  updateAccountNav(data.session?.user||null);
+  supabaseClient.auth.onAuthStateChange((_event,session)=>{
+   updateAccountNav(session?.user||null);
+   if($("authModal")?.classList.contains("show")&&session?.user)showSignedInPanel();
+  });
+ }catch(error){
+  console.error("Supabase authentication setup failed:",error);
+  updateAccountNav(null);
+  const button=$("accountNavButton");
+  if(button)button.title="Supabase connection issue — click to view sign-in";
+  if($("authModal"))authMessage(error.message||"Could not connect to Supabase.","error");
+ }
+}
 
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
 function now(){return new Date().toISOString()}
@@ -1911,6 +2148,10 @@ function renderAll(){
  else if(active==="history")renderHistory();
 }
 load();renderAll();
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&$("authModal")?.classList.contains("show"))closeAuthModal();
+});
+initializeSupabaseAuth();
 updateProductOptions();
 if(apiSettings.url)startPriceMonitor(false);
 startAutomaticInventoryChecks();
