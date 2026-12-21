@@ -371,7 +371,7 @@ body.auth-modal-open{overflow:hidden}
   <div class="logo">GAMING <span>PASAL</span></div>
   <div class="muted">Games & Gift Cards · Inventory · Supplier Price Manager</div>
  </div>
- <span class="badge green">● Local Database Active</span>
+ <span class="badge orange" id="cloudSyncStatus" title="Sign in to sync your data across devices.">☁ Waiting for account</span>
 </header>
 
 <div class="nav">
@@ -422,6 +422,16 @@ body.auth-modal-open{overflow:hidden}
   <div class="new-products-head">
    <div><h2>🆕 New Products</h2><p class="muted">New G2Bulk products discovered in the last 24 hours. Copy the product and denomination names in one click.</p></div>
    <div class="actions" style="margin:0"><span class="badge orange" id="dashboardNewProductCount">0 new</span><button onclick="copyNewProducts24h()">📋 Copy New Products</button><button onclick="page('apiimport')">API Import</button></div>
+  </div>
+  <div class="new-products-toolbar" aria-label="New product bulk actions">
+   <label style="display:flex;align-items:center;gap:8px;margin:0;min-height:40px">
+    <input id="selectAllNewProducts" type="checkbox" style="width:auto;margin:0" onchange="toggleAllNewProducts(this.checked)">
+    Select all visible
+   </label>
+   <span class="badge" id="newProductSelectionCount">0 selected</span>
+   <button type="button" onclick="selectAllNewProducts()">Select All</button>
+   <button type="button" onclick="clearNewProductSelection()">Clear</button>
+   <button type="button" class="danger" onclick="deleteSelectedNewProducts()">🗑 Delete Selected</button>
   </div>
   <div id="dashboardNewProducts" class="new-products-list"><div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours.</div></div>
  </div>
@@ -832,6 +842,8 @@ let supabaseClient = null;
 let currentAuthMode = "signin";
 let currentAuthUser = null;
 let cloudSaveTimer = null;
+let cloudSaveQueue = Promise.resolve();
+let cloudSaveRevision = 0;
 let cloudLoadVersion = 0;
 let recoverySession = false;
 let cloudReady = false;
@@ -847,7 +859,21 @@ async function loadCloudData(userId){
   if(error)throw error;
   if(version!==cloudLoadVersion||currentAuthUser?.id!==userId)return false;
   if(data?.payload&&typeof data.payload==="object"){
-   db={products:Array.isArray(data.payload.products)?data.payload.products:[],history:Array.isArray(data.payload.history)?data.payload.history:[],alerts:Array.isArray(data.payload.alerts)?data.payload.alerts:[]};
+   db={
+    products:Array.isArray(data.payload.products)?data.payload.products:[],
+    history:Array.isArray(data.payload.history)?data.payload.history:[],
+    alerts:Array.isArray(data.payload.alerts)?data.payload.alerts:[]
+   };
+   // Normalize old and current records consistently after loading on a new device.
+   db.products=db.products.filter(Boolean).map(p=>({
+    ...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",
+    name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),
+    supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",
+    status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),
+    stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()
+   }));
+   db.history=db.history.filter(Boolean);
+   db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));
    localStorage.setItem(userCacheKey(userId),JSON.stringify(db));
    cloudReady=true;renderAll();toast("Your Supabase data is loaded.");return true;
   }
@@ -861,18 +887,53 @@ async function loadCloudData(userId){
  }catch(error){console.error("Supabase data load failed:",error);cloudReady=false;toast("Cloud data could not load: "+error.message);return false;}
 }
 async function saveCloudData(userId=currentAuthUser?.id){
- if(!supabaseClient||!userId||!cloudReady)return;
- const payload={products:db.products||[],history:db.history||[],alerts:db.alerts||[]};
+ if(!supabaseClient||!userId||!cloudReady||currentAuthUser?.id!==userId)return false;
+ const revision=++cloudSaveRevision;
+ // Snapshot now so later edits cannot mutate a queued write's payload.
+ const payload=JSON.parse(JSON.stringify({
+  products:Array.isArray(db.products)?db.products:[],
+  history:Array.isArray(db.history)?db.history:[],
+  alerts:Array.isArray(db.alerts)?db.alerts:[]
+ }));
  try{
   localStorage.setItem(userCacheKey(userId),JSON.stringify(payload));
-  const {error}=await supabaseClient.from(CLOUD_TABLE).upsert({user_id:userId,payload,updated_at:new Date().toISOString()},{onConflict:"user_id"});
+ }catch(error){
+  console.warn("Could not update local user cache:",error);
+ }
+ const write=async()=>{
+  if(currentAuthUser?.id!==userId||!cloudReady)return false;
+  const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(
+   {user_id:userId,payload,updated_at:new Date().toISOString()},
+   {onConflict:"user_id"}
+  );
   if(error)throw error;
- }catch(error){console.error("Supabase data save failed:",error);toast("Cloud save failed: "+error.message);}
+  if(revision===cloudSaveRevision){
+   const status=$("cloudSyncStatus");
+   if(status){status.textContent="☁ Synced";status.className="badge green";status.title="Your latest changes are saved to Supabase.";}
+   const settingsStatus=$("settingsCloudStatus");if(settingsStatus)settingsStatus.textContent="Last cloud save completed.";
+  }
+  return true;
+ };
+ // Serialize writes: an older, slower request must never overwrite a newer snapshot.
+ cloudSaveQueue=cloudSaveQueue.catch(()=>{}).then(write);
+ try{return await cloudSaveQueue;}
+ catch(error){
+  console.error("Supabase data save failed:",error);
+  const status=$("cloudSyncStatus");
+  if(status){status.textContent="☁ Sync error";status.className="badge red";status.title=error.message||"Cloud save failed";}
+  const settingsStatus=$("settingsCloudStatus");if(settingsStatus)settingsStatus.textContent="Sync failed: "+(error.message||"Check Supabase setup.");
+  toast("Cloud save failed: "+(error.message||"Check Supabase table and RLS policies."));
+  return false;
+ }
 }
 function scheduleCloudSave(){
  if(!currentAuthUser||!cloudReady)return;
- clearTimeout(cloudSaveTimer);cloudSaveTimer=setTimeout(()=>saveCloudData(),500);
+ const status=$("cloudSyncStatus");
+ if(status){status.textContent="☁ Saving…";status.className="badge orange";}
+ clearTimeout(cloudSaveTimer);
+ cloudSaveTimer=setTimeout(()=>{saveCloudData(currentAuthUser?.id);},350);
 }
+
 
 
 function authMessage(message, type="success"){
@@ -1144,9 +1205,18 @@ function load(){
  db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));
 }
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(db));if(currentAuthUser)localStorage.setItem(userCacheKey(currentAuthUser.id),JSON.stringify(db));}
- catch(e){toast("Could not save local cache: "+e.message);}
- renderAll();scheduleCloudSave();
+ try{
+  const snapshot=JSON.stringify(db);
+  if(currentAuthUser){
+   // Every signed-in account gets a separate browser cache and a separate Supabase row.
+   localStorage.setItem(userCacheKey(currentAuthUser.id),snapshot);
+  }else{
+   // Legacy cache is used only before sign-in, for one-time migration to the first account.
+   localStorage.setItem(KEY,snapshot);
+  }
+ }catch(e){toast("Could not save local cache: "+e.message);}
+ renderAll();
+ scheduleCloudSave();
 }
 
 function page(id,btn){
@@ -2231,6 +2301,11 @@ function renderDashboardNewProducts(){
  if(count)count.textContent=items.length+" new · 24h";
  const selectedCount=$("newProductSelectionCount");
  if(selectedCount)selectedCount.textContent=selectedNewProductIds.size+" selected";
+ const master=$("selectAllNewProducts");
+ if(master){
+  master.checked=items.length>0&&items.every(p=>selectedNewProductIds.has(String(p.id)));
+  master.indeterminate=items.some(p=>selectedNewProductIds.has(String(p.id)))&&!master.checked;
+ }
  box.innerHTML=items.length?items.map(p=>`<article class="new-product-item">
   <span class="new-product-badge">✦ NEW · 24 HOURS</span>
   <strong>${esc(p.parentProductName||p.name||"Unnamed product")}</strong>
@@ -2244,6 +2319,22 @@ function renderDashboardNewProducts(){
 function toggleNewProductSelection(id,checked){
  if(checked)selectedNewProductIds.add(String(id));else selectedNewProductIds.delete(String(id));
  const count=$("newProductSelectionCount");if(count)count.textContent=selectedNewProductIds.size+" selected";
+ syncNewProductBulkControls();
+}
+function toggleAllNewProducts(checked){
+ if(checked)getNewProducts24h().forEach(p=>selectedNewProductIds.add(String(p.id)));
+ else selectedNewProductIds.clear();
+ renderDashboardNewProducts();
+}
+function syncNewProductBulkControls(){
+ const items=getNewProducts24h();
+ const master=$("selectAllNewProducts");
+ if(master){
+  master.checked=items.length>0&&items.every(p=>selectedNewProductIds.has(String(p.id)));
+  master.indeterminate=items.some(p=>selectedNewProductIds.has(String(p.id)))&&!master.checked;
+ }
+ const count=$("newProductSelectionCount");
+ if(count)count.textContent=selectedNewProductIds.size+" selected";
 }
 function selectAllNewProducts(){
  getNewProducts24h().forEach(p=>selectedNewProductIds.add(String(p.id)));
@@ -2262,6 +2353,7 @@ function deleteSelectedNewProducts(){
  db.alerts=db.alerts.filter(a=>!ids.has(String(a.productId)));
  selectedNewProductIds.clear();
  save();
+ syncNewProductBulkControls();
  toast(count+" new product(s) and linked notifications deleted");
 }
 async function copyNewProducts24h(){
@@ -2344,7 +2436,7 @@ loadG2GameNames();
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
  "resetDB","importG2BulkCatalog",
  "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
- "getG2BulkServers","copyG2BulkServers","selectAllNotifications","clearNotificationSelection",
+ "getG2BulkServers","copyG2BulkServers","selectAllNotifications","clearNotificationSelection","toggleAllNewProducts",
  "toggleBrowserNotifications","selectAllNewProducts","clearNewProductSelection","deleteSelectedNewProducts","toggleNewProductSelection",
  "toggleAllVisibleNotifications","syncNotificationMaster","deleteSelectedNotifications",
  "deleteReadNotifications","deleteAllNotifications","calculateSettingsPrice","copyCalculatorValue","copyCalculatorAll","pasteCalculatorPrice"
