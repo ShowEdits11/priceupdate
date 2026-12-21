@@ -949,7 +949,7 @@ function changeRecord(p,type,old,value,when,note){
  db.history.unshift(h);
  db.alerts.unshift({...h,alertId:uid(),read:false});
  const direction=Number(value)>Number(old)?"increased":Number(value)<Number(old)?"decreased":"updated";
- sendBrowserAlert("Gaming Pasal · Price "+direction,p.name+" · "+type+": "+cash(old,p.currency)+" → "+cash(value,p.currency),"price-"+p.id+"-"+when);
+ if(type!=="Supplier Price")sendBrowserAlert("Gaming Pasal · Price "+direction,p.name+" · "+type+": "+cash(old,p.currency)+" → "+cash(value,p.currency),"price-"+p.id+"-"+when);
 }
 
 function confirmPrice(){
@@ -1450,9 +1450,6 @@ async function checkApiPrices(showToast){
     const old=p.supplier,when=now();
     changeRecord(p,"Supplier Price",old,price,when,"Automatic supplier API price change");
     p.supplier=price;p.updated=when;changed++;
-    if("Notification" in window&&Notification.permission==="granted"){
-     try{new Notification("Gaming Pasal · Supplier price changed",{body:p.name+": "+cash(old,p.currency)+" → "+cash(price,p.currency)})}catch(e){}
-    }
    }
   });
   save();
