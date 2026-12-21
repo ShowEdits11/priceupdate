@@ -22,6 +22,11 @@ body{
 button,input,select,textarea{font:inherit}
 button{cursor:pointer}
 .wrap{max-width:1450px;margin:auto;padding:22px}
+/* Keep inventory, products and settings private until Supabase confirms a session. */
+body:not(.authenticated) .wrap{display:none!important}
+body.authenticated .wrap{visibility:visible;pointer-events:auto;user-select:auto}
+body:not(.authenticated) #authModal .close{display:none}
+body:not(.authenticated) #authModal{display:flex!important;z-index:99999}
 .glass{
  background:var(--panel);border:1px solid var(--border);
  border-radius:17px;padding:19px;backdrop-filter:blur(18px);
@@ -344,6 +349,18 @@ body.auth-modal-open{overflow:hidden}
  .auth-modal .modalbox{margin:auto}
 }
 
+
+/* New-product bulk actions and browser notification preference */
+.new-products-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0}
+.new-products-toolbar button{min-height:40px}
+.new-product-item .new-product-select{display:flex;align-items:center;gap:7px;margin:10px 0 0;color:var(--muted);font-size:11px}
+.new-product-item .new-product-select input{width:auto;margin:0}
+.browser-alert-setting{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;margin:12px 0;border:1px solid var(--border);border-radius:12px;background:rgba(255,255,255,.035)}
+.browser-alert-setting strong{font-size:13px}
+.browser-alert-setting small{display:block;color:var(--muted);margin-top:4px;line-height:1.5}
+.browser-alert-setting button{min-width:120px}
+.browser-alert-setting button.enabled{border-color:rgba(53,217,154,.45);color:var(--green)}
+@media(max-width:560px){.new-products-toolbar{display:grid;grid-template-columns:1fr 1fr}.new-products-toolbar button{width:100%;font-size:12px}}
 </style>
 </head>
 <body>
@@ -583,12 +600,16 @@ body.auth-modal-open{overflow:hidden}
    <button class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
    <button class="danger" onclick="deleteReadNotifications()">Delete Read</button>
    <button class="danger" onclick="deleteAllNotifications()">Delete All</button>
-   <button onclick="enableNotifications()">🔔 Enable Browser Alerts</button>
+   <button type="button" id="browserNotificationToggle" onclick="toggleBrowserNotifications()">🔔 Browser Alerts: ON</button>
   </div>
   <label class="muted" style="display:flex;align-items:center;gap:8px">
    <input id="notificationMaster" type="checkbox" style="width:auto;margin:0" onchange="toggleAllVisibleNotifications(this.checked)">
    Select all notifications currently shown
   </label>
+  <div class="browser-alert-setting">
+   <div><strong>Desktop browser notifications</strong><small id="browserNotificationStatus">Checking browser notification permission…</small></div>
+   <button type="button" id="browserNotificationToggleStatus" onclick="toggleBrowserNotifications()">🔔 Browser Alerts: ON</button>
+  </div>
   <div id="alerts"></div>
  </div>
 </section>
@@ -654,10 +675,10 @@ body.auth-modal-open{overflow:hidden}
   <p class="muted">Automatically discover new Games and Gift Cards from G2Bulk, add them to the correct inventory section, and keep supplier prices updated. Selling Price is always 15% above Supplier Price.</p>
   <div class="api-welcome">
    <div class="api-step"><strong>✨ How automatic import works</strong><small>1. Connect to the live G2Bulk catalogue. 2. Compare API IDs with saved products. 3. Add newly discovered products and highlight them. 4. Update supplier prices while keeping selling prices unchanged.</small></div>
-   <div class="api-step"><strong>🔔 New product alerts</strong><small>New items appear in Notifications and are highlighted in the Games / Gift Cards lists. Enable browser permission to receive a desktop notification when a new item is discovered.</small><div class="actions"><button onclick="enableNotifications()">🔔 Enable Browser Alerts</button></div></div>
+   <div class="api-step"><strong>🔔 New product alerts</strong><small>New items appear in Notifications and are highlighted in the Games / Gift Cards lists. Enable browser permission to receive a desktop notification when a new item is discovered.</small><div class="actions"><button type="button" id="browserNotificationToggleApi" onclick="toggleBrowserNotifications()">🔔 Browser Alerts: ON</button></div></div>
   </div>
   <div class="api-new-banner"><div><strong>🆕 Newly discovered products</strong><div class="muted">New API products are highlighted for 24 hours after import.</div></div><span class="badge" id="apiNewHighlightCount">0 highlighted</span></div>
-  <div class="auto-check-status" id="autoImportStatus"><span class="auto-live-dot"></span><strong>Automatic product discovery is ON</strong><span>Games + Gift Cards sync every 60 minutes. New products are added, highlighted and sent to Notifications. Initial sync starts shortly after opening.</span></div>
+  <div class="auto-check-status" id="autoImportStatus"><span class="auto-live-dot"></span><strong>Product discovery is active</strong><span>Games + Gift Cards sync every 60 minutes. New products are added, highlighted and sent to Notifications. Initial sync starts shortly after opening.</span></div>
   <div class="grid">
    <div class="stat"><strong id="apiGameCount">0</strong><small>Games imported from API</small></div>
    <div class="stat"><strong id="apiCardCount">0</strong><small>Gift cards imported from API</small></div>
@@ -814,6 +835,8 @@ let cloudSaveTimer = null;
 let cloudLoadVersion = 0;
 let recoverySession = false;
 let cloudReady = false;
+let browserNotificationsEnabled = localStorage.getItem("gamingPasalBrowserNotifications") !== "off";
+const selectedNewProductIds = new Set();
 const CLOUD_TABLE = "gaming_pasal_data";
 function userCacheKey(userId){return KEY+"_user_"+userId;}
 async function loadCloudData(userId){
@@ -862,13 +885,25 @@ function clearAuthMessage(){
  const el=$("authMessage");
  if(el){el.textContent="";el.className="auth-message";}
 }
+function setAuthenticatedView(isAuthenticated){
+ document.body.classList.toggle("authenticated",!!isAuthenticated);
+ if(!isAuthenticated){
+  // Clear in-memory account data immediately on logout or session expiry.
+  cloudReady=false;
+  clearTimeout(cloudSaveTimer);
+  db={products:[],history:[],alerts:[]};
+  renderAll();
+ }
+}
 function openAuthModal(){
  $("authModal").classList.add("show");
+ document.body.classList.add("auth-modal-open");
  clearAuthMessage();
  if(currentAuthUser)showSignedInPanel();
  else setAuthMode("signin");
 }
 function closeAuthModal(){
+ if(!currentAuthUser&&!recoverySession)return;
  $("authModal").classList.remove("show");
  document.body.classList.remove("auth-modal-open");
 }
@@ -932,6 +967,7 @@ async function submitAuthForm(event){
    if(error)throw error;
    if(data.session){
     updateAccountNav(data.user);
+    setAuthenticatedView(true);
     authMessage("Account created and signed in successfully.");
     setTimeout(closeAuthModal,900);
    }else{
@@ -948,8 +984,8 @@ async function submitAuthForm(event){
    const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});
    if(error)throw error;
    updateAccountNav(data.user);
-   showSignedInPanel();
    authMessage("You are now signed in.");
+   setTimeout(closeAuthModal,650);
   }
  }catch(error){
   authMessage(error?.message||"Authentication failed. Please try again.","error");
@@ -969,23 +1005,60 @@ async function signOutUser(){
   return;
  }
  updateAccountNav(null);
+ setAuthenticatedView(false);
+ openAuthModal();
  setAuthMode("signin");
- authMessage("You have been signed out.");
+ authMessage("You have been signed out. Sign in to access the dashboard.");
 }
 async function initializeSupabaseAuth(){
+ setAuthenticatedView(false);
+ openAuthModal();
  try{
   if(!window.supabase?.createClient)throw new Error("Supabase SDK could not load. Check your internet connection.");
   supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:"implicit"}});
   const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;
   const initialUser=data.session?.user||null;updateAccountNav(initialUser);
-  if(initialUser)await loadCloudData(initialUser.id);
+  setAuthenticatedView(!!initialUser);
+  if(initialUser){
+   const loaded=await loadCloudData(initialUser.id);
+   setAuthenticatedView(!!loaded);
+   if(!loaded)openAuthModal();
+  }else{
+   setAuthenticatedView(false);
+   openAuthModal();
+  }
   supabaseClient.auth.onAuthStateChange((event,session)=>{
    updateAccountNav(session?.user||null);
+   if(event==="SIGNED_OUT"||(!session?.user&&event==="INITIAL_SESSION")){
+    setAuthenticatedView(false);
+    openAuthModal();
+   }
    if(event==="PASSWORD_RECOVERY"){
     recoverySession=true;openAuthModal();setAuthMode("recovery");authMessage("Recovery link verified. Choose a new password.");
    }else if(event==="SIGNED_IN"&&session?.user){
-    if(!cloudReady||currentAuthUser?.id!==session.user.id){cloudReady=false;setTimeout(()=>loadCloudData(session.user.id),0);}
-    if($("authModal")?.classList.contains("show")&&!recoverySession)showSignedInPanel();
+    if(!cloudReady){
+     const signedInUserId=session.user.id;
+     setAuthenticatedView(false);
+     setTimeout(async()=>{
+      const loaded=await loadCloudData(signedInUserId);
+      if(loaded&&currentAuthUser?.id===signedInUserId){
+       setAuthenticatedView(true);
+       if($("authModal")?.classList.contains("show")&&!recoverySession){
+        showSignedInPanel();
+        setTimeout(closeAuthModal,650);
+       }
+      }else{
+       setAuthenticatedView(false);
+       authMessage("Could not load your account data. Please try signing in again.","error");
+      }
+     },0);
+    }else{
+     setAuthenticatedView(true);
+     if($("authModal")?.classList.contains("show")&&!recoverySession){
+      showSignedInPanel();
+      setTimeout(closeAuthModal,650);
+     }
+    }
    }else if(event==="SIGNED_OUT"){
     cloudReady=false;cloudLoadVersion++;db={products:[],history:[],alerts:[]};renderAll();
    }
@@ -994,7 +1067,8 @@ async function initializeSupabaseAuth(){
   if(hash.get("type")==="recovery"){recoverySession=true;openAuthModal();setAuthMode("recovery");authMessage("Recovery link detected. Choose a new password.");}
  }catch(error){
   console.error("Supabase initialization failed:",error);updateAccountNav(null);
-  if($("authModal"))authMessage(error.message||"Could not connect to Supabase.","error");
+  setAuthenticatedView(false);
+  if($("authModal")){openAuthModal();authMessage(error.message||"Could not connect to Supabase.","error");}
  }
 }
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
@@ -1008,15 +1082,43 @@ function cash(v,c){return new Intl.NumberFormat("en-US",{style:"currency",curren
 function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function toast(v){$("toast").textContent=v;$("toast").style.display="block";clearTimeout(window.tt);window.tt=setTimeout(()=>$("toast").style.display="none",3000)}
 
-function sendBrowserAlert(title,body,tag){
- if(!("Notification" in window)||Notification.permission!=="granted")return;
- try{new Notification(title,{body,tag:tag||"gaming-pasal-alert",icon:""});}catch(e){console.warn("Browser notification unavailable",e)}
+function updateBrowserNotificationUI(){
+ const supported=("Notification" in window);
+ const permitted=supported&&Notification.permission==="granted";
+ const enabled=browserNotificationsEnabled&&permitted;
+ ["browserNotificationToggle","browserNotificationToggleApi","browserNotificationToggleStatus"].forEach(id=>{
+  const button=$(id);if(!button)return;
+  button.textContent=enabled?"🔔 Browser Alerts: ON":"🔕 Browser Alerts: OFF";
+  button.classList.toggle("enabled",enabled);
+  button.setAttribute("aria-pressed",String(enabled));
+  button.title=!supported?"This browser does not support desktop notifications":!permitted?"Allow browser permission to receive desktop alerts":"Turn desktop alerts on or off";
+ });
+ const note=$("browserNotificationStatus");
+ if(note)note.textContent=!supported?"Browser notifications are not supported by this browser.":!permitted?"Browser permission: "+Notification.permission+". Turn alerts on and allow permission to receive desktop alerts.":(browserNotificationsEnabled?"Desktop alerts are ON.":"Desktop alerts are OFF.");
 }
-function enableNotifications(){
- if(!("Notification" in window))return toast("Browser notifications are not supported here");
- Notification.requestPermission().then(permission=>{
-  toast(permission==="granted"?"Browser alerts enabled for new products, out-of-stock and price updates":("Browser alerts: "+permission));
- }).catch(()=>toast("Could not request browser notification permission"));
+function sendBrowserAlert(title,body,tag){
+ if(!browserNotificationsEnabled||!("Notification" in window)||Notification.permission!=="granted")return;
+ try{new Notification(title,{body,tag:tag||"gaming-pasal-alert"});}catch(e){console.warn("Browser notification unavailable",e)}
+}
+async function enableNotifications(){
+ if(!("Notification" in window)){browserNotificationsEnabled=false;localStorage.setItem("gamingPasalBrowserNotifications","off");updateBrowserNotificationUI();return toast("Browser notifications are not supported here");}
+ try{
+  const permission=Notification.permission==="default"?await Notification.requestPermission():Notification.permission;
+  browserNotificationsEnabled=permission==="granted";
+  localStorage.setItem("gamingPasalBrowserNotifications",browserNotificationsEnabled?"on":"off");
+  updateBrowserNotificationUI();
+  toast(browserNotificationsEnabled?"Browser alerts enabled.":"Browser alerts are unavailable: "+permission);
+ }catch(e){browserNotificationsEnabled=false;localStorage.setItem("gamingPasalBrowserNotifications","off");updateBrowserNotificationUI();toast("Could not enable browser notifications");}
+}
+async function toggleBrowserNotifications(){
+ if(browserNotificationsEnabled&&("Notification" in window)&&Notification.permission==="granted"){
+  browserNotificationsEnabled=false;
+  localStorage.setItem("gamingPasalBrowserNotifications","off");
+  updateBrowserNotificationUI();
+  toast("Browser alerts turned off. In-app notifications remain available.");
+  return;
+ }
+ await enableNotifications();
 }
 
 function load(){
@@ -2005,11 +2107,11 @@ async function runAutomaticCatalogImport(){
   if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
   if($("apiImportLog"))$("apiImportLog").textContent=log.join("\n");
   if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import complete · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+" · "+finished;
-  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Last import: '+esc(finished)+' · Next full import in 60 minutes · '+result.added+' new, '+result.updated+' updated.</span>';
+  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Catalog sync active</strong><span>Last import: '+esc(finished)+' · Next full import in 60 minutes · '+result.added+' new, '+result.updated+' updated.</span>';
   renderAll();
  }catch(err){
   const message=String(err?.message||err);
-  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled · Last attempt failed</strong><span>'+esc(message)+' · Will retry in 60 minutes.</span>';
+  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Catalog sync active · Last attempt failed</strong><span>'+esc(message)+' · Will retry in 60 minutes.</span>';
   if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import failed: "+message+". Check API access, authentication and CORS.";
   console.error("Automatic G2Bulk import failed:",err);
  }finally{autoCatalogImportInProgress=false;}
@@ -2017,7 +2119,7 @@ async function runAutomaticCatalogImport(){
 function startAutomaticCatalogImports(){
  if(autoCatalogImportTimer)clearInterval(autoCatalogImportTimer);
  const status=$("autoImportStatus");
- if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Full catalogue import every 60 minutes · first sync starting shortly.</span>';
+ if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Catalog sync active</strong><span>Full catalogue import every 60 minutes · first sync starting shortly.</span>';
  autoCatalogImportTimer=setInterval(runAutomaticCatalogImport,AUTO_CATALOG_IMPORT_INTERVAL);
  window.setTimeout(runAutomaticCatalogImport,8000);
 }
@@ -2122,15 +2224,45 @@ function getNewProducts24h(){
 }
 function renderDashboardNewProducts(){
  const box=$("dashboardNewProducts"),count=$("dashboardNewProductCount");if(!box)return;
- const items=getNewProducts24h();if(count)count.textContent=items.length+" new · 24h";
+ const items=getNewProducts24h();
+ // Keep only currently visible IDs selected; this prevents stale selections being deleted.
+ const visibleIds=new Set(items.map(p=>String(p.id)));
+ [...selectedNewProductIds].forEach(id=>{if(!visibleIds.has(String(id)))selectedNewProductIds.delete(id);});
+ if(count)count.textContent=items.length+" new · 24h";
+ const selectedCount=$("newProductSelectionCount");
+ if(selectedCount)selectedCount.textContent=selectedNewProductIds.size+" selected";
  box.innerHTML=items.length?items.map(p=>`<article class="new-product-item">
   <span class="new-product-badge">✦ NEW · 24 HOURS</span>
   <strong>${esc(p.parentProductName||p.name||"Unnamed product")}</strong>
   ${p.denominationName?`<small>Denomination: <b>${esc(p.denominationName)}</b></small>`:""}
   <small>${p.type==="game"?"🎮 Game":"🎁 Gift Card"} · API ID: ${esc(p.apiId||"—")}</small>
   <small>Added: ${date(p.newProductAt)}</small>
-  <label class="hide-new-product"><input type="checkbox" onchange="hideNewProductHere('${p.id}',this.checked)"> Don't show here</label>
+  <label class="new-product-select"><input type="checkbox" class="new-product-bulk-check" value="${esc(p.id)}" ${selectedNewProductIds.has(String(p.id))?"checked":""} onchange="toggleNewProductSelection('${esc(p.id)}',this.checked)"> Select for bulk delete</label>
+  <label class="hide-new-product"><input type="checkbox" onchange="hideNewProductHere('${esc(p.id)}',this.checked)"> Don't show here</label>
  </article>`).join(""):'<div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours. New G2Bulk items will appear here automatically.</div>';
+}
+function toggleNewProductSelection(id,checked){
+ if(checked)selectedNewProductIds.add(String(id));else selectedNewProductIds.delete(String(id));
+ const count=$("newProductSelectionCount");if(count)count.textContent=selectedNewProductIds.size+" selected";
+}
+function selectAllNewProducts(){
+ getNewProducts24h().forEach(p=>selectedNewProductIds.add(String(p.id)));
+ renderDashboardNewProducts();
+}
+function clearNewProductSelection(){
+ selectedNewProductIds.clear();renderDashboardNewProducts();
+}
+function deleteSelectedNewProducts(){
+ const ids=new Set([...selectedNewProductIds].map(String));
+ if(!ids.size)return toast("Select one or more new products first");
+ const count=[...ids].filter(id=>db.products.some(p=>String(p.id)===id)).length;
+ if(!count)return toast("Selected products were not found");
+ if(!confirm("Permanently delete "+count+" selected new product(s) and their linked notifications? This cannot be undone."))return;
+ db.products=db.products.filter(p=>!ids.has(String(p.id)));
+ db.alerts=db.alerts.filter(a=>!ids.has(String(a.productId)));
+ selectedNewProductIds.clear();
+ save();
+ toast(count+" new product(s) and linked notifications deleted");
 }
 async function copyNewProducts24h(){
  const items=getNewProducts24h();if(!items.length)return toast("No new products to copy in the last 24 hours");
@@ -2197,6 +2329,7 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape"&&$("authModal")?.classList.contains("show"))closeAuthModal();
 });
 initializeSupabaseAuth();
+updateBrowserNotificationUI();
 updateProductOptions();
 if(apiSettings.url)startPriceMonitor(false);
 startAutomaticInventoryChecks();
@@ -2212,6 +2345,7 @@ loadG2GameNames();
  "resetDB","importG2BulkCatalog",
  "previewG2BulkCatalog","searchG2BulkProducts","clearApiSearch","loadG2GameNames",
  "getG2BulkServers","copyG2BulkServers","selectAllNotifications","clearNotificationSelection",
+ "toggleBrowserNotifications","selectAllNewProducts","clearNewProductSelection","deleteSelectedNewProducts","toggleNewProductSelection",
  "toggleAllVisibleNotifications","syncNotificationMaster","deleteSelectedNotifications",
  "deleteReadNotifications","deleteAllNotifications","calculateSettingsPrice","copyCalculatorValue","copyCalculatorAll","pasteCalculatorPrice"
 ].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
