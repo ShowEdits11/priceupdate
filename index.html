@@ -339,6 +339,46 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
 @media(max-width:500px){.wrap{padding:9px}.welcome-banner{padding:19px 16px;border-radius:16px}.welcome-copy h1{font-size:24px}.welcome-actions{display:grid;grid-template-columns:1fr 1fr}.nav{margin-left:-2px;margin-right:-2px}.account-menu-button{margin-left:0!important}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
+
+/* Compact navigation and accessible account menu */
+.nav{align-items:center;justify-content:flex-start;overflow:visible;flex-wrap:wrap}
+.nav>button{min-height:42px}
+.nav .nav-count{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:20px;background:rgba(255,255,255,.17);font-size:10px}
+.user-menu-wrap{position:relative;margin-left:auto;flex:0 0 auto}
+.account-menu-button{display:flex!important;align-items:center;gap:9px;margin:0!important;min-height:43px;padding:7px 12px!important;border:1px solid rgba(255,255,255,.2)!important;background:rgba(255,255,255,.09)!important;border-radius:12px!important}
+.user-avatar{display:inline-grid;place-items:center;width:27px;height:27px;border-radius:50%;background:rgba(255,255,255,.12);font-size:15px;flex:0 0 auto}
+.menu-chevron{opacity:.7;font-size:16px;margin-left:2px}
+.user-menu-panel{position:absolute;right:0;top:calc(100% + 10px);z-index:500;width:min(285px,calc(100vw - 28px));padding:10px;border:1px solid rgba(255,255,255,.17);border-radius:17px;background:rgba(13,21,36,.96);-webkit-backdrop-filter:blur(18px) saturate(135%);backdrop-filter:blur(18px) saturate(135%);box-shadow:0 22px 55px rgba(0,0,0,.42);animation:menuPop .14s ease-out}
+.user-menu-panel[hidden]{display:none}
+@keyframes menuPop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
+.user-menu-heading{display:flex;align-items:center;gap:10px;padding:10px 9px 13px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:7px}
+.user-menu-heading .user-avatar{width:37px;height:37px;font-size:18px}
+.user-menu-heading strong,.user-menu-heading small{display:block;overflow-wrap:anywhere}
+.user-menu-heading strong{font-size:13px}.user-menu-heading small{font-size:10px;color:var(--muted);margin-top:3px}
+.user-menu-group-label{padding:8px 10px 5px;color:#8995a8;font-size:9px;font-weight:800;letter-spacing:1px}
+.user-menu-panel>button{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:9px 11px;margin:2px 0;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;font-size:12px}
+.user-menu-panel>button:hover,.user-menu-panel>button:focus-visible{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.1)}
+.user-menu-panel>button>span:first-child{width:20px;text-align:center}
+.user-menu-divider{height:1px;background:rgba(255,255,255,.1);margin:7px 3px}
+.user-menu-panel .user-menu-signout{color:#ff8797}
+@media(max-width:680px){
+ .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:7px}
+ .nav>button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;padding:9px 5px;font-size:11px}
+ .nav>button span:not(.nav-count){white-space:nowrap}
+ .user-menu-wrap{grid-column:1/-1;margin:0;width:100%}
+ .account-menu-button{width:100%;justify-content:center}
+ .user-menu-panel{right:0;left:0;top:calc(100% + 7px);width:100%}
+}
+@media(max-width:390px){.nav{grid-template-columns:repeat(2,minmax(0,1fr))}.user-menu-wrap{grid-column:1/-1}}
+/* Performance: avoid expensive blur layers on small or low-power screens. */
+@media(max-width:680px){
+ .glass,.page>.glass,.page .glass,.page .stat,.page .alert,.page .tablebox,.page pre,.modalbox,.user-menu-panel{
+  -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)
+ }
+ .product-card:hover{transform:none}
+}
+@media(prefers-reduced-motion:reduce){.user-menu-panel{animation:none}}
+
 </style>
 </head>
 <body>
@@ -352,17 +392,28 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
  <span class="badge green" id="cloudStatusBadge">● Secure workspace</span>
 </header>
 
-<div class="nav">
- <button class="active" onclick="page('dashboard',this)">Dashboard</button>
- <button onclick="page('games',this)">🎮 Games</button>
- <button onclick="page('giftcards',this)">🎁 Gift Cards</button>
- <button onclick="page('updates',this)">💹 Price Manager</button>
- <button onclick="page('notifications',this)">Notifications <span id="navCount">0</span></button>
- <button onclick="page('history',this)">🕘 Price Activity</button>
- <button onclick="page('settings',this)">⚙ Tools & Settings</button>
- <button onclick="page('apiimport',this)">🔄 Supplier Sync</button>
- <button id="accountMenuButton" class="account-menu-button" onclick="openAuthPopup()" title="Account">👤 <span id="accountMenuLabel">Login</span></button>
-</div>
+<nav class="nav" aria-label="Main navigation">
+ <button class="active" type="button" onclick="page('dashboard',this)">⌂ <span>Dashboard</span></button>
+ <button type="button" onclick="page('games',this)">🎮 <span>Games</span></button>
+ <button type="button" onclick="page('giftcards',this)">🎁 <span>Gift Cards</span></button>
+ <button type="button" onclick="page('notifications',this)">🔔 <span>Alerts</span> <span class="nav-count" id="navCount">0</span></button>
+ <div class="user-menu-wrap" id="userMenuWrap">
+  <button id="accountMenuButton" class="account-menu-button" type="button" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="userMenuPanel" title="Open menu">
+   <span class="user-avatar" aria-hidden="true">👤</span><span id="accountMenuLabel">Account</span><span class="menu-chevron" aria-hidden="true">⌄</span>
+  </button>
+  <div class="user-menu-panel" id="userMenuPanel" hidden>
+   <div class="user-menu-heading"><span class="user-avatar">👤</span><div><strong id="userMenuName">Your workspace</strong><small id="userMenuEmail">Manage your account and tools</small></div></div>
+   <div class="user-menu-group-label">WORKSPACE</div>
+   <button type="button" onclick="menuNavigate('updates')"><span>💹</span> Price Manager</button>
+   <button type="button" onclick="menuNavigate('history')"><span>🕘</span> Price Activity</button>
+   <button type="button" onclick="menuNavigate('settings')"><span>⚙️</span> Tools & Settings</button>
+   <button type="button" onclick="menuNavigate('apiimport')"><span>🔄</span> Supplier Sync</button>
+   <div class="user-menu-divider"></div>
+   <button type="button" onclick="closeUserMenu();openAuthPopup()"><span>🔐</span> Account & Sign in</button>
+   <button type="button" class="user-menu-signout" id="menuSignOut" onclick="closeUserMenu();signOutUser()" hidden><span>↪</span> Sign out</button>
+  </div>
+ </div>
+</nav>
 
 <!-- DASHBOARD -->
 <section class="page active" id="dashboard">
@@ -861,7 +912,7 @@ async function submitNewPassword(event){
 }
 
 async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
-function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?(currentUser.email||"Account").split("@")[0]:"Sign in";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
+function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?"My Account":"Account";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const menuName=$("userMenuName"),menuEmail=$("userMenuEmail"),menuOut=$("menuSignOut");if(menuName)menuName.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Welcome to Gaming Pasal";if(menuEmail)menuEmail.textContent=currentUser?currentUser.email:"Sign in to access your workspace";if(menuOut)menuOut.hidden=!currentUser;const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
 function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
 function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
 async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
@@ -917,6 +968,34 @@ function page(id,btn){
  if(btn)btn.classList.add("active");
  renderAll();
 }
+
+
+// User menu: keeps secondary workspace sections accessible without crowding the header.
+function toggleUserMenu(event){
+ if(event)event.stopPropagation();
+ const panel=$("userMenuPanel"),button=$("accountMenuButton");
+ if(!panel||!button)return;
+ const opening=panel.hidden;
+ panel.hidden=!opening;
+ button.setAttribute("aria-expanded",String(opening));
+ if(opening){
+  const name=$("userMenuName"),email=$("userMenuEmail"),out=$("menuSignOut");
+  if(name)name.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Welcome to Gaming Pasal";
+  if(email)email.textContent=currentUser?currentUser.email:"Sign in to access your workspace";
+  if(out)out.hidden=!currentUser;
+ }
+}
+function closeUserMenu(){
+ const panel=$("userMenuPanel"),button=$("accountMenuButton");
+ if(panel)panel.hidden=true;
+ if(button)button.setAttribute("aria-expanded","false");
+}
+function menuNavigate(id){closeUserMenu();page(id);}
+document.addEventListener("click",event=>{
+ const wrap=$("userMenuWrap");
+ if(wrap&&!wrap.contains(event.target))closeUserMenu();
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closeUserMenu();});
 
 // Product management
 function openProduct(type,pid){
@@ -2257,7 +2336,7 @@ initializeSupabaseAuth().catch(error=>{console.error("Supabase auth initializati
 
 // Explicitly expose inline-button handlers on window for browser and embedded-view compatibility.
 [
- "openAuthPopup","closeAuthPopup","setAuthMode","submitAuth","sendPasswordReset","showForgotPassword","backToLogin","submitNewPassword","signOutUser","page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
+ "toggleUserMenu","closeUserMenu","menuNavigate","openAuthPopup","closeAuthPopup","setAuthMode","submitAuth","sendPasswordReset","showForgotPassword","backToLogin","submitNewPassword","signOutUser","page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
  "master","deleteOne","deleteSelected","startUpdate","updateProductOptions","loadCurrentPrice",
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
  "resetDB","importG2BulkCatalog",
