@@ -1072,6 +1072,24 @@ body>.notification-confirm-backdrop>.notification-confirm-dialog{
     </div>
    </section>
   </div>
+  <div id="notificationDeleteConfirmDialog" class="notification-confirm-backdrop" hidden aria-hidden="true">
+   <section class="notification-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="notificationDeleteDialogTitle" aria-describedby="notificationDeleteDialogDescription">
+    <div class="notification-confirm-icon" aria-hidden="true">
+     <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
+    </div>
+    <div class="notification-confirm-kicker">Permanent action</div>
+    <h3 id="notificationDeleteDialogTitle">Delete selected notifications?</h3>
+    <p id="notificationDeleteDialogDescription">You are about to permanently delete the selected notifications.</p>
+    <div class="notification-confirm-warning">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16.5h.01"/></svg>
+     <span>This action cannot be undone. Deleted notifications will be removed from your synced workspace.</span>
+    </div>
+    <div class="notification-confirm-actions">
+     <button type="button" class="notification-confirm-cancel" onclick="closeNotificationDeleteDialog()">Cancel</button>
+     <button type="button" class="notification-confirm-delete" onclick="confirmNotificationDelete()">Delete notifications</button>
+    </div>
+   </section>
+  </div>
  </div>
 </section>
 
@@ -1690,27 +1708,64 @@ function setAlertFilter(filter){
  alertFilter=["all","unread","read"].includes(filter)?filter:"all";
  renderAlerts();
 }
+let pendingNotificationDeleteAction=null;
+function openNotificationDeleteDialog(title,description,action){
+ const dialog=$("notificationDeleteConfirmDialog");
+ if(!dialog)return toast("Confirmation dialog is unavailable");
+ $("notificationDeleteDialogTitle").textContent=title;
+ $("notificationDeleteDialogDescription").textContent=description;
+ pendingNotificationDeleteAction=action;
+ if(dialog.parentElement!==document.body)document.body.appendChild(dialog);
+ dialog.hidden=false;
+ dialog.setAttribute("aria-hidden","false");
+ document.body.classList.add("notification-confirm-open");
+ const cancelButton=dialog.querySelector(".notification-confirm-cancel");
+ if(cancelButton)cancelButton.focus();
+}
+function closeNotificationDeleteDialog(){
+ const dialog=$("notificationDeleteConfirmDialog");
+ if(!dialog)return;
+ dialog.hidden=true;
+ dialog.setAttribute("aria-hidden","true");
+ pendingNotificationDeleteAction=null;
+ document.body.classList.remove("notification-confirm-open");
+}
+function confirmNotificationDelete(){
+ const dialog=$("notificationDeleteConfirmDialog");
+ if(!dialog||dialog.hidden||typeof pendingNotificationDeleteAction!=="function")return;
+ const action=pendingNotificationDeleteAction;
+ pendingNotificationDeleteAction=null;
+ action();
+ closeNotificationDeleteDialog();
+}
 function deleteNotification(aid){
- if(!confirm("Delete this notification?"))return;
- const before=db.alerts.length;
- db.alerts=db.alerts.filter(a=>String(a.alertId||a.id)!==String(aid));
- if(db.alerts.length===before)return toast("Notification not found");
- save();toast("Notification deleted");
+ const target=String(aid);
+ if(!db.alerts.some(a=>String(a.alertId||a.id)===target))return toast("Notification not found");
+ openNotificationDeleteDialog("Delete this notification?","You are about to permanently delete 1 notification from this account.",()=>{
+  const before=db.alerts.length;
+  db.alerts=db.alerts.filter(a=>String(a.alertId||a.id)!==target);
+  if(db.alerts.length===before)return toast("Notification not found");
+  save();toast("Notification deleted");
+ });
 }
 function deleteSelectedNotifications(){
- const ids=[...document.querySelectorAll("#alerts .notification-check:checked")].map(x=>x.value);
+ const ids=[...document.querySelectorAll("#alerts .notification-check:checked")].map(x=>String(x.value));
  if(!ids.length)return toast("Select notifications first");
- if(!confirm("Delete "+ids.length+" selected notification(s)?"))return;
- const selectedIds=new Set(ids.map(String));
- db.alerts=db.alerts.filter(a=>!selectedIds.has(String(a.alertId||a.id)));
- save();toast(ids.length+" notification(s) deleted");
+ openNotificationDeleteDialog("Delete selected notifications?", "You are about to permanently delete "+ids.length.toLocaleString()+" selected notification"+(ids.length===1?"":"s")+" from this account.",()=>{
+  const selectedIds=new Set(ids);
+  db.alerts=db.alerts.filter(a=>!selectedIds.has(String(a.alertId||a.id)));
+  save();toast(ids.length+" notification(s) deleted");
+ });
 }
 function deleteReadNotifications(){
- const count=db.alerts.filter(a=>a.read).length;
+ const ids=db.alerts.filter(a=>a.read).map(a=>String(a.alertId||a.id));
+ const count=ids.length;
  if(!count)return toast("No read notifications to delete");
- if(!confirm("Delete all "+count+" read notification(s)?"))return;
- db.alerts=db.alerts.filter(a=>!a.read);
- save();toast(count+" read notification(s) deleted");
+ openNotificationDeleteDialog("Delete read notifications?", "You are about to permanently delete "+count.toLocaleString()+" read notification"+(count===1?"":"s")+" from this account.",()=>{
+  const selectedIds=new Set(ids);
+  db.alerts=db.alerts.filter(a=>!selectedIds.has(String(a.alertId||a.id)));
+  save();toast(count+" read notification(s) deleted");
+ });
 }
 function deleteAllNotifications(){
  const count=Array.isArray(db.alerts)?db.alerts.length:0;
@@ -2854,8 +2909,10 @@ window.addEventListener("unhandledrejection",event=>{
 
 document.addEventListener("keydown",function(event){
  if(event.key==="Escape"){
-  const dialog=document.getElementById("deleteAllNotificationsDialog");
-  if(dialog&&!dialog.hidden)closeDeleteAllNotificationsDialog();
+  const selectedDialog=document.getElementById("notificationDeleteConfirmDialog");
+  const allDialog=document.getElementById("deleteAllNotificationsDialog");
+  if(selectedDialog&&!selectedDialog.hidden)closeNotificationDeleteDialog();
+  else if(allDialog&&!allDialog.hidden)closeDeleteAllNotificationsDialog();
  }
 });
 
@@ -2863,6 +2920,10 @@ document.addEventListener("keydown",function(event){
 document.addEventListener("click",function(event){
  const dialog=document.getElementById("deleteAllNotificationsDialog");
  if(dialog&&!dialog.hidden&&event.target===dialog)closeDeleteAllNotificationsDialog();
+});
+document.addEventListener("click",function(event){
+ const dialog=document.getElementById("notificationDeleteConfirmDialog");
+ if(dialog&&!dialog.hidden&&event.target===dialog)closeNotificationDeleteDialog();
 });
 document.addEventListener("keydown",function(event){
  const dialog=document.getElementById("deleteAllNotificationsDialog");
