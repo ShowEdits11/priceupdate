@@ -295,6 +295,17 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 #settings #calcSupplierPrice{margin-top:6px}
 #settings .stat{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))}
 .load-more-wrap{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 8px;margin-top:8px}.load-more-wrap button{min-width:170px;background:linear-gradient(135deg,#ff754b,#f04c2b);font-weight:800;box-shadow:0 8px 22px #ff5e342e}.load-more-wrap small{color:var(--muted)}.product-card{content-visibility:auto;contain-intrinsic-size:260px}
+
+.account-menu-button{margin-left:auto!important;border:1px solid rgba(255,255,255,.22)!important;background:rgba(255,255,255,.12)!important;white-space:nowrap}
+.auth-gate{position:fixed;inset:0;z-index:9999;background:rgba(3,7,16,.78);backdrop-filter:blur(14px);display:grid;place-items:center;padding:18px}
+.auth-card{position:relative;width:min(430px,100%);padding:28px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:linear-gradient(145deg,rgba(34,43,66,.97),rgba(13,20,35,.97));box-shadow:0 24px 90px rgba(0,0,0,.48)}
+.auth-brand{font-weight:950;letter-spacing:1.5px;font-size:19px}.auth-brand span{color:var(--orange)}
+.auth-card h2{margin:16px 0 6px}.auth-card label{display:block;margin:14px 0;font-size:13px;color:var(--muted)}.auth-card input{display:block;width:100%;margin-top:7px}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:20px 0 14px}.auth-tabs button.active{background:var(--orange);color:white;border-color:transparent}
+.auth-card form>button{width:100%;margin-top:8px}.auth-message{min-height:22px;margin-top:12px;font-size:13px;color:#ffd18b;overflow-wrap:anywhere}.auth-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted)}
+.auth-close{position:absolute;right:13px;top:13px;padding:7px 10px!important;background:rgba(255,255,255,.08)!important}
+body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;user-select:none}
+@media(max-width:600px){.auth-card{padding:23px 18px}.account-menu-button{margin-left:0!important}}
 </style>
 </head>
 <body>
@@ -317,6 +328,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
  <button onclick="page('history',this)">Price History</button>
  <button onclick="page('settings',this)">Settings</button>
  <button onclick="page('apiimport',this)">⬇ API Import</button>
+ <button id="accountMenuButton" class="account-menu-button" onclick="openAuthPopup()" title="Account">👤 <span id="accountMenuLabel">Login</span></button>
 </div>
 
 <!-- DASHBOARD -->
@@ -348,13 +360,6 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    <p class="muted">Manage gift cards, subscriptions and digital codes.</p>
    <button class="primary" onclick="page('giftcards')">Manage Gift Cards</button>
   </div>
- </div>
- <div class="glass" style="margin-top:17px">
-  <div class="new-products-head">
-   <div><h2>🆕 New Products</h2><p class="muted">New G2Bulk products discovered in the last 24 hours. Copy the product and denomination names in one click.</p></div>
-   <div class="actions" style="margin:0"><span class="badge orange" id="dashboardNewProductCount">0 new</span><button onclick="copyNewProducts24h()">📋 Copy New Products</button><button onclick="selectAllNewProductsHere()">Select All</button><button class="danger" onclick="hideSelectedNewProductsHere()">Don't Show Selected Here</button><button onclick="page('apiimport')">API Import</button></div>
-  </div>
-  <div id="dashboardNewProducts" class="new-products-list"><div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours.</div></div>
  </div>
  <div class="glass latest-prices-panel" style="margin-top:17px">
   <div class="section-heading">
@@ -531,7 +536,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
    <button class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
    <button class="danger" onclick="deleteReadNotifications()">Delete Read</button>
    <button class="danger" onclick="deleteAllNotifications()">Delete All</button>
-   <button onclick="enableNotifications()">🔔 Enable Browser Alerts</button>
+
   </div>
   <label class="muted" style="display:flex;align-items:center;gap:8px">
    <input id="notificationMaster" type="checkbox" style="width:auto;margin:0" onchange="toggleAllVisibleNotifications(this.checked)">
@@ -697,10 +702,33 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
  </div>
 </div>
 
+<div id="authGate" class="auth-gate" style="display:none" aria-modal="true" role="dialog" aria-labelledby="authTitle">
+ <div class="auth-card glass">
+  <div class="auth-brand">GAMING <span>PASAL</span></div>
+  <h2 id="authTitle">Sign in to continue</h2>
+  <p class="muted" id="authDescription">Please log in or create an account to access your inventory and run product checks.</p>
+  <div class="auth-tabs" id="authTabs"><button id="loginTab" class="active" type="button" onclick="setAuthMode('login')">Login</button><button id="signupTab" type="button" onclick="setAuthMode('signup')">Sign Up</button></div>
+  <form id="authForm" onsubmit="submitAuth(event)">
+   <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+   <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
+   <button id="authSubmit" class="primary" type="submit">Login</button>
+  </form>
+  <div id="authMessage" class="auth-message" aria-live="polite"></div>
+  <div class="auth-footer"><span id="authUserLabel"></span><button id="signOutButton" type="button" style="display:none" onclick="signOutUser()">Sign out</button></div>
+  <button id="authClose" class="auth-close" type="button" onclick="closeAuthPopup()" aria-label="Close">✕</button>
+ </div>
+</div>
 <div id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const KEY="gaming_pasal_inventory_v2";
+const SUPABASE_URL="https://dbbizezwruyvtmidgkxm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_88jBYzvOC1XPphcoCkRWXg_gnXna4-q";
+const CLOUD_TABLE="gaming_pasal_user_data";
+const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let currentUser=null,authReady=false,cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false,lastLoadedUserId=null,loadingUserId=null,authLoadPromise=null;
+let authMode="login";
 let db={products:[],history:[],alerts:[]};
 let selected={game:new Set(),giftcard:new Set()};
 let alertFilter="all";
@@ -719,6 +747,25 @@ const AUTO_CATALOG_IMPORT_INTERVAL=60*60*1000;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
 const $=id=>document.getElementById(id);
 
+function userStorageKey(userId){return KEY+"_user_"+userId;}
+function setAuthMessage(message,isError=false){const el=$("authMessage");if(el){el.textContent=message||"";el.style.color=isError?"#ff8b9a":"#ffd18b";}}
+function setAuthMode(mode){authMode=mode==="signup"?"signup":"login";$("loginTab")?.classList.toggle("active",authMode==="login");$("signupTab")?.classList.toggle("active",authMode==="signup");$("authSubmit").textContent=authMode==="signup"?"Create Account":"Login";$("authTitle").textContent=authMode==="signup"?"Create your account":"Sign in to continue";$("authDescription").textContent=authMode==="signup"?"Create an account to securely save your Gaming Pasal inventory across devices.":"Please log in to access your saved inventory and run product checks.";$("authPassword").autocomplete=authMode==="signup"?"new-password":"current-password";setAuthMessage("");}
+function openAuthPopup(){if(!supabaseClient){toast("Supabase client could not load. Refresh the page.");return;}$("authGate").style.display="grid";document.body.classList.toggle("auth-locked",!currentUser);if(currentUser){$("authTitle").textContent="Your account";$("authDescription").textContent="Your inventory is securely synced to your account.";$("authUserLabel").textContent=currentUser.email||"Signed in";$("authForm").style.display="none";$("authTabs").style.display="none";$("signOutButton").style.display="inline-flex";$("authClose").style.display="inline-flex";setAuthMessage("Cloud sync is active.");}else{$("authForm").style.display="block";$("authTabs").style.display="grid";$("signOutButton").style.display="none";$("authUserLabel").textContent="";$("authClose").style.display="none";setAuthMode(authMode);}}
+function closeAuthPopup(){if(!currentUser)return;$("authGate").style.display="none";}
+async function submitAuth(event){event.preventDefault();if(!supabaseClient)return;const email=$("authEmail").value.trim(),password=$("authPassword").value;const button=$("authSubmit");button.disabled=true;button.textContent=authMode==="signup"?"Creating account…":"Signing in…";setAuthMessage("Please wait…");try{if(authMode==="signup"){const {data,error}=await supabaseClient.auth.signUp({email,password});if(error)throw error;if(data.session){await handleAuthenticatedUser(data.session.user);setAuthMessage("Account created successfully.");}else{setAuthMessage("Account created. Check your email to confirm, then log in.");setAuthMode("login");}}else{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;await handleAuthenticatedUser(data.user);setAuthMessage("Login successful. Your saved data is loading…");}}catch(error){setAuthMessage(error.message||"Authentication failed.",true);}finally{button.disabled=false;button.textContent=authMode==="signup"?"Create Account":"Login";}}
+async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[]};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
+function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?(currentUser.email||"Account").split("@")[0]:"Login";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Login / Sign Up";}
+function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[]};}
+function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
+async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
+async function writeCloudData(){if(!currentUser||!supabaseClient)return;const payload={user_id:currentUser.id,data:db,updated_at:now()};const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(payload,{onConflict:"user_id"});if(error)throw error;try{localStorage.setItem(userStorageKey(currentUser.id),JSON.stringify(db));}catch(e){console.warn("Local cache skipped",e);}}
+function queueCloudSave(){if(!currentUser)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(async()=>{try{await writeCloudData();}catch(e){console.error("Cloud save failed",e);toast("Cloud sync failed: "+e.message);}},700);}
+async function flushCloudSave(){if(!currentUser)return;clearTimeout(cloudSyncTimer);await writeCloudData();}
+async function handleAuthenticatedUser(user){if(!user)return;if(lastLoadedUserId===user.id&&authReady){currentUser=user;updateAccountButton();return;}if(authLoadPromise&&loadingUserId===user.id)return authLoadPromise;stopUserTimers();authReady=false;currentUser=user;lastLoadedUserId=user.id;loadingUserId=user.id;document.body.classList.remove("auth-locked");$("authGate").style.display="none";authLoadPromise=(async()=>{try{const source=await loadUserData(user);authReady=true;updateAccountButton();renderAll();updateProductOptions();startUserTimers();toast(source==="cloud"?"Your latest cloud inventory has been restored.":source==="migrated"?"Your existing inventory has been moved to your account.":source==="local"?"Your saved inventory has been synced.":"Welcome! Your account is ready.");}catch(e){authReady=false;document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Could not load account data: "+e.message,true);toast("Cloud data could not be loaded.");}finally{loadingUserId=null;authLoadPromise=null;}})();return authLoadPromise;}
+function startUserTimers(){if(!authReady||!currentUser)return;if(apiSettings.url)startPriceMonitor(false);startAutomaticInventoryChecks();startAutomaticCatalogImports();loadG2GameNames();}
+function stopUserTimers(){if(priceMonitorTimer){clearInterval(priceMonitorTimer);priceMonitorTimer=null;}if(autoInventoryTimer){clearInterval(autoInventoryTimer);autoInventoryTimer=null;}if(autoCatalogImportTimer){clearInterval(autoCatalogImportTimer);autoCatalogImportTimer=null;}}
+async function initializeSupabaseAuth(){if(!supabaseClient){document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Supabase SDK failed to load. Check your internet connection and refresh.",true);return;}supabaseClient.auth.onAuthStateChange((event,session)=>{if(session?.user)void handleAuthenticatedUser(session.user);else if(event==="SIGNED_OUT"){currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[]};renderAll();updateAccountButton();document.body.classList.add("auth-locked");$("authGate").style.display="grid";}});const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session?.user)await handleAuthenticatedUser(data.session.user);else{document.body.classList.add("auth-locked");$("authGate").style.display="grid";updateAccountButton();setAuthMode("login");}}
+
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
 function now(){return new Date().toISOString()}
 function date(v){
@@ -732,39 +779,27 @@ function toast(v){$("toast").textContent=v;$("toast").style.display="block";clea
 
 // Notifications are in-app only. No browser permission or desktop alerts are used.
 function sendBrowserAlert(){ /* intentionally disabled: in-app notifications only */ }
-function enableNotifications(){ toast("In-app notifications are enabled."); }
+function enableNotifications(){ toast("Only in-app notifications are used."); }
 
 function load(){
- try{
-  const saved=JSON.parse(localStorage.getItem(KEY)||"null");
-  if(saved&&typeof saved==="object"){
-   db={
-    products:Array.isArray(saved.products)?saved.products:[],
-    history:Array.isArray(saved.history)?saved.history:[],
-    alerts:Array.isArray(saved.alerts)?saved.alerts:[]
-   };
-  }
- }catch(e){console.warn("Could not load saved inventory:",e)}
- db.products=db.products.filter(Boolean).map(p=>({
-  ...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",
-  name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),
-  supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,
-  currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),
-  stock:p.stock===undefined?null:p.stock,
-  created:p.created||now(),updated:p.updated||now()
- }));
- db.history=db.history.filter(Boolean);
- db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));
+ try{const saved=JSON.parse(localStorage.getItem(KEY)||"null");if(saved&&typeof saved==="object")applyDb(saved);}
+ catch(e){console.warn("Could not load saved inventory:",e);}
 }
 function save(){
  try{localStorage.setItem(KEY,JSON.stringify(db));}
  catch(e){toast("Could not save data: "+e.message);return;}
  renderAll();
+ queueCloudSave();
 }
 
 function page(id,btn){
  const target=$(id);
  if(!target){toast("Page not found: "+id);return;}
+ const current=document.querySelector(".page.active")?.id||"";
+ // Every tab starts from its first 10 items after navigation.
+ if(current!==id){
+  for(const key of Object.keys(pageState||{}))pageState[key]=PAGE_SIZE;
+ }
  document.querySelectorAll(".page").forEach(x=>x.classList.remove("active"));
  target.classList.add("active");
  document.querySelectorAll(".nav button").forEach(x=>{
@@ -1333,9 +1368,7 @@ function importProductsCSV(event){
      product={id:uid(),type,apiId,name,category,supplier,selling:supplier,currency,
       status:"Active",created:when,updated:when,apiSource:"csv-import"};
      db.products.push(product);
-     db.alerts.unshift({id:uid(),alertId:uid(),productId:product.id,section:type,name,
-      type:"New CSV Product",old:0,value:supplier,currency,date:when,
-      note:"New product imported from CSV file",read:false,isNewProduct:true});
+     product.isNewProduct=false;product.newUntil=null;
      stats.imported++;
      continue;
     }
@@ -1379,7 +1412,7 @@ function importData(e){
    const d=JSON.parse(r.result);
    if(!Array.isArray(d.products)||!Array.isArray(d.history)||!Array.isArray(d.alerts))throw Error("Invalid file");
    if(!confirm("Replace all current data?"))return;
-   db=d;selected={game:new Set(),giftcard:new Set()};save();toast("Backup imported");
+   db=normalizeDb(d);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});selected={game:new Set(),giftcard:new Set()};save();toast("Backup imported as existing data · no NEW alerts created");
   }catch(err){toast(err.message)}
  };
  r.readAsText(file);e.target.value="";
@@ -1447,6 +1480,7 @@ async function apiFetch(url,method,body){
  return data;
 }
 async function checkApiPrices(showToast){
+ if(!currentUser||!authReady){openAuthPopup();toast("Please log in before checking products.");return;}
  if(!apiSettings.url){if(showToast)toast("Set and save the price API URL first");return}
  $("apiStatus").textContent="Checking supplier API prices…";
  try{
@@ -1477,6 +1511,7 @@ async function checkApiPrices(showToast){
 
 // One-click full catalogue check: updates supplier prices and available stock only.
 async function checkAllProducts(options={}){
+ if(!currentUser||!authReady){openAuthPopup();toast("Please log in before checking products.");return;}
  const automatic=!!options.automatic;
  const btn=$("checkAllButton"),status=$("checkAllStatus"),progress=$("checkProgress");
  if(inventoryCheckInProgress)return;
@@ -1722,6 +1757,7 @@ function finishG2CatalogueSync(result){
 }
 
 async function importG2BulkCatalog(){
+ if(!currentUser||!authReady){openAuthPopup();toast("Please log in before importing products.");return;}
  const btn=$("apiImportButton");if(btn)btn.disabled=true;
  const mode=$("apiImportType").value,markup=Number($("apiMarkup").value)||0;
  if(markup<0||markup>1000){toast("Markup must be between 0 and 1000%");if(btn)btn.disabled=false;return}
@@ -1749,6 +1785,7 @@ async function importG2BulkCatalog(){
 }
 // Automatic full catalogue import: initial run on startup, then every 60 minutes.
 async function runAutomaticCatalogImport(){
+ if(!currentUser||!authReady)return;
  if(autoCatalogImportInProgress)return;
  autoCatalogImportInProgress=true;
  const status=$("autoImportStatus"),button=$("apiImportButton");
@@ -1786,6 +1823,7 @@ function startAutomaticCatalogImports(){
 }
 
 async function previewG2BulkCatalog(){
+ if(!currentUser||!authReady){openAuthPopup();toast("Please log in first.");return;}
  $("apiImportStatus").textContent="Loading live API catalogue preview…";
  try{
   const [games,categories,products]=await Promise.all([g2get("/v1/games"),g2get("/v1/category"),g2get("/v1/products")]);
@@ -1796,6 +1834,7 @@ async function previewG2BulkCatalog(){
  }catch(e){$("apiImportStatus").textContent="Preview failed: "+e.message}
 }
 async function searchG2BulkProducts(){
+ if(!currentUser||!authReady){openAuthPopup();toast("Please log in first.");return;}
  const q=$("apiProductSearch").value.trim().toLowerCase(),mode=$("apiProductSearchType").value,btn=$("apiSearchButton");
  if(!q)return toast("Enter a product or game name to search");btn.disabled=true;
  $("apiSearchStatus").textContent="Searching live G2Bulk products and game catalogues…";
@@ -2014,24 +2053,21 @@ function renderAll(){
  if($("navCount"))$("navCount").textContent=unread;
  const active=document.querySelector(".page.active")?.id||"dashboard";
  if(active==="dashboard"){
-  renderDashboardNewProducts();
+  // Dashboard no longer contains the New Products panel.
   if($("apiNewHighlightCount"))$("apiNewHighlightCount").textContent=getNewProducts24h().length+" highlighted";
  }else if(active==="games")renderInventory("game");
  else if(active==="giftcards")renderInventory("giftcard");
  else if(active==="notifications")renderAlerts();
  else if(active==="history")renderHistory();
 }
-load();renderAll();
-updateProductOptions();
-if(apiSettings.url)startPriceMonitor(false);
-startAutomaticInventoryChecks();
-startAutomaticCatalogImports();
-// Load game names in the background for the searchable Server Name Responder.
-loadG2GameNames();
+// Do not expose inventory or start API checks until Supabase authentication succeeds.
+try{const savedApi=JSON.parse(localStorage.getItem(KEY+"_api")||"null");if(savedApi&&typeof savedApi==="object")apiSettings={...apiSettings,...savedApi};}catch(e){console.warn("Could not load API settings",e);}
+load();renderAll();updateProductOptions();updateAccountButton();
+initializeSupabaseAuth().catch(error=>{console.error("Supabase auth initialization failed",error);document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Could not connect to Supabase: "+error.message,true);});
 
 // Explicitly expose inline-button handlers on window for browser and embedded-view compatibility.
 [
- "page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
+ "openAuthPopup","closeAuthPopup","setAuthMode","submitAuth","signOutUser","page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
  "master","deleteOne","deleteSelected","startUpdate","updateProductOptions","loadCurrentPrice",
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
  "resetDB","importG2BulkCatalog",
@@ -2040,6 +2076,10 @@ loadG2GameNames();
  "toggleAllVisibleNotifications","syncNotificationMaster","deleteSelectedNotifications",
  "deleteReadNotifications","deleteAllNotifications","calculateSettingsPrice","copyCalculatorValue","copyCalculatorAll","pasteCalculatorPrice"
 ].forEach(name=>{if(typeof window[name]!=="function"&&typeof globalThis[name]==="function")window[name]=globalThis[name];});
+
+// Flush queued account changes when the tab is backgrounded or closed (best effort).
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"&&currentUser)flushCloudSave().catch(e=>console.warn("Background cloud sync failed",e));});
+window.addEventListener("pagehide",()=>{if(currentUser)flushCloudSave().catch(e=>console.warn("Page-exit cloud sync failed",e));});
 
 // Show unexpected JavaScript errors instead of leaving controls apparently unresponsive.
 window.addEventListener("error",event=>{
