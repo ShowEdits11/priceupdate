@@ -294,6 +294,7 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 #settings .stat strong{font-size:clamp(16px,2vw,22px);overflow-wrap:anywhere}
 #settings #calcSupplierPrice{margin-top:6px}
 #settings .stat{background:linear-gradient(145deg,rgba(255,255,255,.09),rgba(255,255,255,.025))}
+.load-more-wrap{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 8px;margin-top:8px}.load-more-wrap button{min-width:170px;background:linear-gradient(135deg,#ff754b,#f04c2b);font-weight:800;box-shadow:0 8px 22px #ff5e342e}.load-more-wrap small{color:var(--muted)}.product-card{content-visibility:auto;contain-intrinsic-size:260px}
 </style>
 </head>
 <body>
@@ -710,6 +711,9 @@ let autoInventoryTimer=null;
 let autoCatalogImportTimer=null;
 let autoCatalogImportInProgress=false;
 let inventoryCheckInProgress=false;
+// G2Bulk first-sync baseline: existing catalogue items are imported silently once.
+const G2_BASELINE_KEY="gamingPasalG2BulkBaselineV1";
+let g2BaselineMode=false;
 const AUTO_INVENTORY_INTERVAL=10*60*1000;
 const AUTO_CATALOG_IMPORT_INTERVAL=60*60*1000;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
@@ -862,10 +866,25 @@ function list(type){
  return a;
 }
 
+const PAGE_SIZE=10;
+const pageState={game:10,giftcard:10,notifications:10,history:10,newProducts:10,api:10};
+let apiSearchRowHTML=[];
+function loadMoreList(key){
+ pageState[key]=(pageState[key]||10)+10;
+ if(key==="api"){
+  const rows=$("apiSearchRows"),shown=apiSearchRowHTML.slice(0,pageState.api);
+  if(rows)rows.innerHTML=shown.join("")+`<tr><td colspan="5">${loadMoreMarkup("api",apiSearchRowHTML.length,shown.length)}</td></tr>`;
+  return;
+ }
+ renderAll();
+}
+function loadMoreMarkup(key,total,shown){return total>shown?`<div class="load-more-wrap"><button type="button" onclick="loadMoreList('${key}')">Load More</button><small>Showing ${shown} of ${total}</small></div>`:`<div class="load-more-wrap"><small>Showing all ${total} item(s)</small></div>`;}
+function resetListPage(key){pageState[key]=10;}
 function renderInventory(type){
  const items=list(type),box=$(type==="game"?"gameRows":"cardRows");
  $(type==="game"?"gameCount":"cardCount").textContent=items.length+" products displayed · 3 per row on desktop";
- box.innerHTML=items.length?items.map(p=>{
+ const shown=items.slice(0,pageState[type]||10);
+ box.innerHTML=items.length?shown.map(p=>{
   const isNew=p.isNewProduct&&p.newProductAt&&Date.now()-new Date(p.newProductAt).getTime()<24*60*60*1000;
   const image=safeProductImage(p.imageUrl);
   const stock=p.stock===null||p.stock===undefined?'<span class="stock-pill na">Not tracked</span>':(Number(p.stock)<=0?'<span class="stock-pill out">● OUT · 0</span>':'<span class="stock-pill in">● '+esc(p.stock)+' available</span>');
@@ -881,6 +900,7 @@ function renderInventory(type){
    <div class="product-card-actions"><button onclick="openProduct('${type}','${p.id}')">Edit</button><button onclick="startUpdate('${type}','${p.id}')">Price</button><button class="danger" onclick="deleteOne('${p.id}')">Delete</button></div>
   </article>`;
  }).join(""):'<div class="empty" style="grid-column:1/-1">No products found. Add your first product.</div>';
+ box.insertAdjacentHTML('beforeend',loadMoreMarkup(type,items.length,shown.length));
  const cat=$(type==="game"?"gameCategory":"cardCategory");
  const old=cat.value;
  const cats=[...new Set(db.products.filter(p=>p.type===type).map(p=>p.category))];
@@ -1119,7 +1139,8 @@ function renderAlerts(){
  if(alertFilter==="unread")items=items.filter(x=>!x.read);
 
  alertsBox.classList.add("notification-grid");
- alertsBox.innerHTML=items.length?items.map(x=>{
+ const shown=items.slice(0,pageState.notifications||10);
+ alertsBox.innerHTML=items.length?shown.map(x=>{
   const aid=String(x.alertId||x.id||"");
   const safeAid=esc(aid);
   const stock=isStockAlert(x);
@@ -1163,6 +1184,7 @@ function renderAlerts(){
    </article>`;
  }).join(""):`<div class="empty" style="grid-column:1/-1">No ${notificationType==="new"?"new product":notificationType==="stock"?(stockStatusFilter==="out"?"out-of-stock":stockStatusFilter==="in"?"in-stock":"stock"):"price"} notifications${alertFilter==="all"?" yet":" matching this filter"}.</div>`;
 
+ alertsBox.insertAdjacentHTML("beforeend",items.length?loadMoreMarkup("notifications",items.length,shown.length):"");
  syncNotificationMaster();
 }
 // History
@@ -1173,7 +1195,8 @@ function renderHistory(){
  const filtered=history.filter(x=>String(x.name||"").toLowerCase().includes(q));
  const rows=$("historyRows");
  if(rows){
-  rows.innerHTML=filtered.length?filtered.map(x=>{
+  const shown=filtered.slice(0,pageState.history||10);
+  rows.innerHTML=filtered.length?shown.map(x=>{
    const old=Number(x.old)||0,value=Number(x.value)||0;
    const pct=old?((value-old)/old*100):0;
    const trend=value>old?"red":value<old?"green":"";
@@ -1185,6 +1208,7 @@ function renderHistory(){
     <td>${date(x.date)}</td>
    </tr>`;
   }).join(""):'<tr><td colspan="7" class="empty">No price history matches your search.</td></tr>';
+  if(filtered.length>shown.length)rows.insertAdjacentHTML('beforeend',`<tr><td colspan="7">${loadMoreMarkup('history',filtered.length,shown.length)}</td></tr>`);
  }
 
  const recent=$("recentHistory");
@@ -1622,17 +1646,21 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
  const createdProduct={id:uid(),type,apiId:String(apiId),apiSource:"g2bulk",name,parentProductName:parentProductName||name,denominationName:denominationName||"",category:category||"Uncategorised",supplier:price,
   selling:Math.round(price*1.15*100)/100,currency:"USD",status:stock===0?"Out of Stock":"Active",stock:stock??null,
   faceValue:faceValue??null,gameCode:gameCode??null,catalogueId:catalogueId??null,catalogueName:catalogueName??null,
-  description:description??"",imageUrl:imageUrl??null,created:when,updated:when,isNewProduct:true,newProductAt:when};
+  description:description??"",imageUrl:imageUrl??null,created:when,updated:when,
+  // During the initial baseline, catalogue entries are existing inventory, not new arrivals.
+  isNewProduct:!g2BaselineMode,newProductAt:g2BaselineMode?null:when};
  db.products.push(createdProduct);
- db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
-  parentProductName:createdProduct.parentProductName,denominationName:createdProduct.denominationName,
-  type:"New API Product",old:0,value:price,currency:"USD",date:when,
-  note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
- sendBrowserAlert("Gaming Pasal · NEW PRODUCT",(createdProduct.parentProductName||name)+(createdProduct.denominationName?" · "+createdProduct.denominationName:"")+" was added to "+(type==="game"?"Games":"Gift Cards")+".","new-api-product-"+createdProduct.id);
- if(createdProduct.status==="Out of Stock"){
+ if(!g2BaselineMode){
+  db.alerts.unshift({id:uid(),alertId:uid(),productId:createdProduct.id,section:type,name,
+   parentProductName:createdProduct.parentProductName,denominationName:createdProduct.denominationName,
+   type:"New API Product",old:0,value:price,currency:"USD",date:when,
+   note:"New product detected in G2Bulk API catalogue",read:false,isNewProduct:true});
+  sendBrowserAlert("Gaming Pasal · NEW PRODUCT",(createdProduct.parentProductName||name)+(createdProduct.denominationName?" · "+createdProduct.denominationName:"")+" was added to "+(type==="game"?"Games":"Gift Cards")+".","new-api-product-"+createdProduct.id);
+ }
+ if(createdProduct.status==="Out of Stock"&&!g2BaselineMode){
   sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" was added with Out of Stock status.","out-of-stock-"+createdProduct.id);
  }
- return "added";
+ return g2BaselineMode?"baseline":"added";
 }
 function setImportStats(gameRows,cardRows,added,updated){
  lastImportStats={games:gameRows,giftcards:cardRows,added,updated};
@@ -1675,14 +1703,34 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
  setImportStats(gameRows,cardRows,added,updated);
  return {added,updated,gameRows,cardRows,errors,log};
 }
+// A baseline is complete only after a successful full catalogue pass. This prevents every
+// page refresh (or a restored older database) from turning the whole catalogue into NEW.
+function beginG2CatalogueSync(){
+ let baselineComplete=false;
+ try{baselineComplete=localStorage.getItem(G2_BASELINE_KEY)==="complete";}catch(_){ }
+ const hasKnownApiProducts=db.products.some(p=>p&&p.apiId!==undefined&&p.apiId!==null&&String(p.apiId).trim()!=="");
+ g2BaselineMode=!baselineComplete||!hasKnownApiProducts;
+ return g2BaselineMode;
+}
+function finishG2CatalogueSync(result){
+ if(g2BaselineMode){
+  try{localStorage.setItem(G2_BASELINE_KEY,"complete");}catch(e){console.warn("Could not persist G2Bulk baseline marker",e);}
+ }
+ const wasBaseline=g2BaselineMode;
+ g2BaselineMode=false;
+ return wasBaseline;
+}
+
 async function importG2BulkCatalog(){
  const btn=$("apiImportButton");if(btn)btn.disabled=true;
  const mode=$("apiImportType").value,markup=Number($("apiMarkup").value)||0;
  if(markup<0||markup>1000){toast("Markup must be between 0 and 1000%");if(btn)btn.disabled=false;return}
  try{
   const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
+  const baselineStarted=mode==="all"?beginG2CatalogueSync():false;
   const result=await fetchG2Catalogues(mode,markup,msg=>$("apiImportStatus").textContent=msg);
-  const newlyAdded=db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
+  if(mode==="all")finishG2CatalogueSync(result);
+  const newlyAdded=baselineStarted?[]:db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
   save();
   const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,
    ...(newlyAdded.length?["NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name)]:["New product names: none detected"]),
@@ -1694,6 +1742,7 @@ async function importG2BulkCatalog(){
    (result.errors.length?" · "+result.errors.length+" catalogue warning(s)":"");
   toast("G2Bulk sync complete · "+result.added+" new · "+result.updated+" updated");
  }catch(err){
+  g2BaselineMode=false;
   $("apiImportStatus").textContent="Import failed: "+err.message+". If this mentions CORS, use a server-side proxy; browser JavaScript cannot bypass CORS.";
   $("apiImportLog").textContent="ERROR: "+err.message;toast("API import failed: "+err.message);
  }finally{if(btn)btn.disabled=false}
@@ -1707,18 +1756,21 @@ async function runAutomaticCatalogImport(){
  try{
   const markup=Math.max(0,Math.min(1000,Number($("apiMarkup")?.value)||0));
   const previousIds=new Set(db.products.map(p=>String(p.apiId||"")));
+  const baselineStarted=beginG2CatalogueSync();
   const result=await fetchG2Catalogues("all",markup,msg=>{if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import running</strong><span>'+esc(msg)+'</span>';});
+  finishG2CatalogueSync(result);
   save();
-  const newlyAdded=db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
+  const newlyAdded=baselineStarted?[]:db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
   const finished=date(now());
   const log=["AUTOMATIC G2BULK IMPORT",...result.log,"New products: "+result.added,"Updated products: "+result.updated,"Finished: "+finished];
   if(newlyAdded.length)log.push("NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name));
   if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
   if($("apiImportLog"))$("apiImportLog").textContent=log.join("\n");
   if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import complete · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+" · "+finished;
-  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Last import: '+esc(finished)+' · Next full import in 60 minutes · '+result.added+' new, '+result.updated+' updated.</span>';
+  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Last import: '+esc(finished)+' · Next full import in 60 minutes · '+(baselineStarted?'Initial catalogue baseline saved; existing products were not labelled NEW.':result.added+' genuinely new, '+result.updated+' updated.')+'</span>';
   renderAll();
  }catch(err){
+  g2BaselineMode=false;
   const message=String(err?.message||err);
   if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled · Last attempt failed</strong><span>'+esc(message)+' · Will retry in 60 minutes.</span>';
   if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import failed: "+message+". Check API access, authentication and CORS.";
@@ -1772,14 +1824,18 @@ async function searchG2BulkProducts(){
   }
   const newlyAdded=unique.filter(x=>!previousIds.has(String(x.apiId)));
   if(unique.length)save();
-  $("apiSearchRows").innerHTML=unique.length?unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong>${!previousIds.has(String(x.apiId))?' <span class="badge green">NEW</span>':''}</td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`).join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
+  resetListPage("api");
+  apiSearchRowHTML=unique.map(x=>`<tr><td>${x.type==="game"?"🎮 Game":"🎁 Gift Card"}</td><td><strong>${esc(x.name)}</strong>${!previousIds.has(String(x.apiId))?' <span class="badge green">NEW</span>':''}</td><td>${esc(x.category)}</td><td>${cash(x.price,"USD")}</td><td>${esc(x.apiId)}</td></tr>`);
+  const apiShown=apiSearchRowHTML.slice(0,10);
+  $("apiSearchRows").innerHTML=unique.length?apiShown.join(""):'<tr><td colspan="5" class="empty">No matching products found in the live API catalogue.</td></tr>';
+  if(unique.length>apiShown.length)$("apiSearchRows").insertAdjacentHTML('beforeend',`<tr><td colspan="5">${loadMoreMarkup('api',unique.length,apiShown.length)}</td></tr>`);
   $("apiSearchStatus").textContent="Found "+unique.length+" live match(es) · Imported new: "+added+" · Updated: "+updated+
    (newlyAdded.length?" · NEW: "+newlyAdded.map(x=>x.name).join("; "):"")+(errors.length?" · Catalogue errors: "+errors.length:"");
   if(errors.length)$("apiImportLog").textContent="Search warnings:\n"+errors.join("\n");
  }catch(e){$("apiSearchStatus").textContent="Search failed: "+e.message}
  finally{btn.disabled=false}
 }
-function clearApiSearch(){ $("apiProductSearch").value="";$("apiSearchRows").innerHTML='<tr><td colspan="5" class="empty">Search the live API catalogue to show matching products.</td></tr>';$("apiSearchStatus").textContent="Search cleared."; }
+function clearApiSearch(){ apiSearchRowHTML=[];resetListPage("api");$("apiProductSearch").value="";$("apiSearchRows").innerHTML='<tr><td colspan="5" class="empty">Search the live API catalogue to show matching products.</td></tr>';$("apiSearchStatus").textContent="Search cleared."; }
 function renderG2GameOptions(){
  const dl=$("g2GameNameOptions");if(!dl)return;
  dl.innerHTML=g2GamesCache.map(g=>`<option value="${esc(g.name)}">${esc(g.code)}</option>`).join("")+g2GamesCache.map(g=>`<option value="${esc(g.code)}">${esc(g.name)}</option>`).join("");
@@ -1891,7 +1947,8 @@ function getNewProducts24h(){
 function renderDashboardNewProducts(){
  const box=$("dashboardNewProducts"),count=$("dashboardNewProductCount");if(!box)return;
  const items=getNewProducts24h();if(count)count.textContent=items.length+" new · 24h";
- box.innerHTML=items.length?items.map(p=>`<article class="new-product-item">
+ const shown=items.slice(0,pageState.newProducts||10);
+ box.innerHTML=items.length?shown.map(p=>`<article class="new-product-item">
   <span class="new-product-badge">✦ NEW · 24 HOURS</span>
   <strong>${esc(p.parentProductName||p.name||"Unnamed product")}</strong>
   ${p.denominationName?`<small>Denomination: <b>${esc(p.denominationName)}</b></small>`:""}
@@ -1899,6 +1956,7 @@ function renderDashboardNewProducts(){
   <small>Added: ${date(p.newProductAt)}</small>
   <label class="hide-new-product"><input class="new-product-bulk-select" type="checkbox" value="${esc(p.id)}"> Select to hide</label>
  </article>`).join(""):'<div class="empty" style="grid-column:1/-1">No new products discovered in the last 24 hours. New G2Bulk items will appear here automatically.</div>';
+ box.insertAdjacentHTML('beforeend',items.length?loadMoreMarkup('newProducts',items.length,shown.length):'');
 }
 async function copyNewProducts24h(){
  const items=getNewProducts24h();if(!items.length)return toast("No new products to copy in the last 24 hours");
@@ -1940,6 +1998,9 @@ $("calcCurrency")?.addEventListener("change",calculateSettingsPrice);
 $("pSupplier")?.addEventListener("input",e=>{$("pSelling").value=(Math.round((Number(e.target.value)||0)*1.15*100)/100).toFixed(2);});
 $("newSupplier")?.addEventListener("input",e=>{$("newSelling").value=(Math.round((Number(e.target.value)||0)*1.15*100)/100).toFixed(2);});
 
+["gameSearch","gameCategory","gameStatus","gameSort"].forEach(id=>$(id)?.addEventListener(id.endsWith("Search")?"input":"change",()=>resetListPage("game")));
+["cardSearch","cardCategory","cardStatus","cardSort"].forEach(id=>$(id)?.addEventListener(id.endsWith("Search")?"input":"change",()=>resetListPage("giftcard")));
+$("historySearch")?.addEventListener("input",()=>resetListPage("history"));$("notificationSearch")?.addEventListener("input",()=>resetListPage("notifications"));
 // Render
 function renderAll(){
  // Update small counters in one pass; render only the currently visible page.
@@ -1970,7 +2031,7 @@ loadG2GameNames();
 
 // Explicitly expose inline-button handlers on window for browser and embedded-view compatibility.
 [
- "page","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
+ "page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
  "master","deleteOne","deleteSelected","startUpdate","updateProductOptions","loadCurrentPrice",
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
  "resetDB","importG2BulkCatalog",
