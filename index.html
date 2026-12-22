@@ -403,45 +403,351 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
 
 
 
-/* Final navigation layout correction: compact account control on every viewport */
+
+/* Gaming Pasal navigation — compact, sticky and responsive */
 .nav{
-  position:sticky;top:env(safe-area-inset-top, 0px);z-index:1000;
-  display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
-  gap:8px;min-width:0;max-width:100%;overflow:visible;
-  padding:9px;margin:0 0 20px;
-  isolation:isolate;
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:1000;
+  display:flex;align-items:center;gap:8px;flex-wrap:nowrap;
+  width:100%;min-width:0;max-width:100%;margin:0 0 18px;padding:9px;
+  overflow:visible;isolation:isolate;
+  border:1px solid rgba(255,255,255,.10);border-radius:16px;
+  background:rgba(10,17,29,.78);
+  -webkit-backdrop-filter:blur(16px) saturate(135%);
+  backdrop-filter:blur(16px) saturate(135%);
+  box-shadow:0 10px 30px rgba(0,0,0,.16);
 }
-.nav>button{flex:0 1 auto;min-width:0;max-width:100%;}
-.user-menu-wrap{position:relative;display:flex;align-items:center;justify-content:flex-end;
-  flex:0 0 auto;width:auto;min-width:0;margin-left:auto;}
+.nav>button{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  flex:0 0 auto;min-width:0;min-height:43px;padding:10px 14px;
+  border-radius:11px;white-space:nowrap;font-size:12px;
+}
+.nav>button span:not(.nav-count){white-space:nowrap}
+.nav .nav-count{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:20px;background:rgba(255,255,255,.16);font-size:10px}
+.user-menu-wrap{position:relative;display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;width:auto;min-width:0;margin-left:auto}
 .nav .account-menu-button{
   display:inline-flex!important;align-items:center;justify-content:center;gap:9px;
-  width:auto!important;min-width:0;max-width:100%;min-height:44px;
-  padding:7px 12px!important;margin:0!important;white-space:nowrap;
+  width:auto!important;min-width:0;max-width:210px;min-height:43px;
+  margin:0!important;padding:7px 11px!important;border-radius:12px!important;
+  white-space:nowrap;background:rgba(255,255,255,.075)!important;
+  border:1px solid rgba(255,255,255,.15)!important;
 }
-.account-menu-button #accountMenuLabel{display:inline-block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.menu-chevron{flex:0 0 23px;width:23px;height:23px;font-size:15px;line-height:1}
-.user-menu-panel{max-width:min(300px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain}
+.user-avatar{display:inline-grid;place-items:center;flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.11);font-size:0!important}
+.user-avatar svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.account-menu-button #accountMenuLabel{display:inline-block;max-width:125px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-chevron{display:inline-grid;place-items:center;flex:0 0 22px;width:22px;height:22px;margin-left:1px;border-radius:7px;background:rgba(255,255,255,.075);font-size:14px;line-height:1;opacity:.85;transition:transform .18s ease}
+.account-menu-button[aria-expanded="true"] .menu-chevron{transform:rotate(180deg)}
+.user-menu-panel{
+  position:absolute;right:0;top:calc(100% + 9px);z-index:1200;
+  width:min(300px,calc(100vw - 24px));max-width:calc(100vw - 24px);
+  max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain;
+  padding:10px;border:1px solid rgba(255,255,255,.16);border-radius:16px;
+  background:rgba(13,21,36,.97);-webkit-backdrop-filter:blur(18px) saturate(135%);
+  backdrop-filter:blur(18px) saturate(135%);box-shadow:0 22px 55px rgba(0,0,0,.42);
+  animation:menuPop .14s ease-out;
+}
+.user-menu-panel[hidden]{display:none}
+.user-menu-heading{display:flex;align-items:center;gap:10px;padding:9px 9px 13px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:7px}
+.user-menu-heading .user-avatar{width:38px;height:38px}
+.user-menu-heading .user-avatar svg{width:21px;height:21px}
+.user-menu-heading strong,.user-menu-heading small{display:block;overflow-wrap:anywhere}
+.user-menu-heading strong{font-size:13px}.user-menu-heading small{font-size:10px;color:var(--muted);margin-top:3px}
+.user-menu-group-label{padding:8px 10px 5px;color:#8995a8;font-size:9px;font-weight:800;letter-spacing:1px}
+.user-menu-panel>button{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:9px 11px;margin:2px 0;text-align:left;border:1px solid transparent;background:transparent;border-radius:10px;font-size:12px}
+.user-menu-panel>button:hover,.user-menu-panel>button:focus-visible{background:rgba(255,255,255,.085);border-color:rgba(255,255,255,.1);outline:none}
+.user-menu-panel>button:focus-visible,.account-menu-button:focus-visible{outline:2px solid rgba(255,126,82,.85);outline-offset:2px}
+.menu-item-icon{display:inline-grid;place-items:center;flex:0 0 22px;width:22px;height:22px;color:#c5d1e2}
+.menu-item-icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.user-menu-divider{height:1px;background:rgba(255,255,255,.1);margin:7px 3px}
+.user-menu-panel .user-menu-signout{color:#ff8797}
+@keyframes menuPop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){
-  .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:7px;padding:8px;overflow:visible;}
-  .nav>button{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;padding:10px 5px;font-size:11px;white-space:normal;}
-  .nav>button span:not(.nav-count){overflow:hidden;text-overflow:ellipsis;}
-  .user-menu-wrap{grid-column:1/-1;justify-self:end;align-self:center;width:auto;margin:0;}
-  .nav .account-menu-button{width:auto!important;min-width:0;max-width:100%;padding:7px 12px!important;}
-  .user-menu-panel{right:0;left:auto;top:calc(100% + 8px);width:min(290px,calc(100vw - 26px));}
+  .nav{
+    gap:5px;flex-wrap:nowrap;overflow-x:auto;overflow-y:visible;
+    padding:7px 7px;margin:0 -1px 15px;border-radius:0 0 14px 14px;
+    scrollbar-width:none;scrollbar-gutter:stable;
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav>button{min-height:40px;padding:9px 10px;font-size:11px;gap:5px}
+  .user-menu-wrap{
+    position:sticky;right:0;z-index:3;margin-left:auto;padding-left:9px;
+    background:linear-gradient(90deg,rgba(10,17,29,0),rgba(10,17,29,.96) 22%);
+  }
+  .nav .account-menu-button{width:44px!important;height:42px;min-height:42px;gap:0;padding:5px!important}
+  .nav .account-menu-button #accountMenuLabel{display:none}
+  .nav .account-menu-button .user-avatar{width:27px;height:27px;background:transparent}
+  .nav .account-menu-button .user-avatar svg{width:21px;height:21px}
+  .nav .account-menu-button .menu-chevron{display:none}
+  .user-menu-panel{position:fixed;top:calc(env(safe-area-inset-top,0px) + 58px);right:10px;left:auto;width:min(310px,calc(100vw - 20px));max-height:calc(100dvh - 78px)}
 }
 @media(max-width:420px){
-  .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
-  .nav>button{min-height:42px;font-size:12px;}
-  .user-menu-wrap{grid-column:1/-1;justify-self:end;}
-  .nav .account-menu-button{min-height:43px;}
-  .account-menu-button #accountMenuLabel{max-width:125px;}
+  .nav>button{padding:8px 9px;font-size:10.5px}
+  .nav .nav-count{min-width:17px;height:17px}
 }
-@media(min-width:761px){
-  .nav{flex-wrap:wrap;}
-  .user-menu-wrap{margin-left:auto;}
+@media(prefers-reduced-motion:reduce){.user-menu-panel,.menu-chevron{animation:none!important;transition:none!important}}
+
+
+/* Account popup visibility and stacking fix */
+.nav{
+  z-index:3000!important;
+  isolation:isolate;
+  overflow:visible!important;
 }
-@media(prefers-reduced-motion:reduce){.menu-chevron{transition:none!important}}
+.nav .user-menu-wrap{
+  position:relative;
+  z-index:3100!important;
+  overflow:visible!important;
+}
+.nav .user-menu-panel{
+  position:absolute!important;
+  z-index:3200!important;
+  top:calc(100% + 10px)!important;
+  right:0!important;
+  left:auto!important;
+  display:block;
+  max-height:min(72vh,560px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  pointer-events:auto;
+  transform:translateZ(0);
+}
+.nav .user-menu-panel[hidden]{display:none!important}
+.nav .user-menu-panel::before{
+  content:"";
+  position:absolute;
+  top:-7px;
+  right:20px;
+  width:12px;height:12px;
+  background:rgba(13,21,36,.97);
+  border-left:1px solid rgba(255,255,255,.16);
+  border-top:1px solid rgba(255,255,255,.16);
+  transform:rotate(45deg);
+}
+.nav .user-menu-panel>*{position:relative;z-index:1}
+@media(max-width:760px){
+  .nav{
+    position:sticky!important;
+    top:0!important;
+    z-index:3000!important;
+    overflow:visible!important;
+  }
+  .nav .user-menu-wrap{
+    position:sticky!important;
+    right:0;
+    z-index:3100!important;
+    overflow:visible!important;
+  }
+  .nav .user-menu-panel{
+    position:fixed!important;
+    top:calc(env(safe-area-inset-top,0px) + 58px)!important;
+    right:10px!important;
+    left:auto!important;
+    width:min(320px,calc(100vw - 20px))!important;
+    max-height:calc(100dvh - 78px)!important;
+    z-index:99999!important;
+  }
+  .nav .user-menu-panel::before{display:none}
+}
+/* Prevent surrounding dashboard sections from painting above the menu. */
+header,.topbar,.app-header,.main-header,.nav-shell{position:relative;z-index:1}
+
+
+/* Notification section: category picker + grouped action menu */
+#notifications .notice-tabs{display:none!important}
+#notifications .notification-category{position:relative;margin:15px 0 12px;padding:12px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(255,255,255,.035)}
+#notifications .notification-category>label{display:block;margin:0 0 7px;color:var(--muted);font-size:11px;font-weight:700}
+#notifications .notification-category-control{position:relative;display:flex;align-items:center;gap:9px;min-height:48px;padding:5px 10px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(10,17,29,.55)}
+#notifications .notification-category-mark{display:grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.07);color:var(--orange)}
+#notifications .notification-category-mark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#notifications #notificationCategoryMenu{flex:1;min-width:0;width:100%;margin:0;padding:8px 26px 8px 2px;border:0;background:transparent;color:var(--text);font-weight:750;font-size:13px;outline:none;appearance:none;-webkit-appearance:none}
+#notifications #notificationCategoryMenu option{background:#172132;color:#fff}
+#notifications .notification-category-control:after{content:"";position:absolute;right:13px;top:18px;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);pointer-events:none;opacity:.75}
+#notifications .notification-category-count{flex:0 0 auto;padding:5px 9px;border-radius:20px;background:rgba(255,255,255,.09);color:var(--muted);font-size:10px;font-weight:750;white-space:nowrap}
+#notifications .notification-category-counts{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#notifications .notification-category-counts>span{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--muted);font-size:10px}
+#notifications .notification-category-counts b{color:var(--text);font-weight:700}
+#notifications .notice-tabs-compat{display:none!important}
+#notifications .notification-manage{margin:12px 0;border:1px solid rgba(255,255,255,.13);border-radius:13px;background:rgba(255,255,255,.035);overflow:hidden}
+#notifications .notification-manage>summary{display:flex;align-items:center;gap:9px;min-height:48px;padding:10px 13px;cursor:pointer;list-style:none;user-select:none}
+#notifications .notification-manage>summary::-webkit-details-marker{display:none}
+#notifications .manage-summary-left{display:flex;align-items:center;gap:8px;flex:1;color:var(--text);font-size:12px;font-weight:750}
+#notifications .manage-summary-left svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--muted)}
+#notifications .manage-summary-hint{color:var(--muted);font-size:10px}
+#notifications .manage-chevron{display:inline-grid;place-items:center;width:23px;height:23px;border-radius:7px;background:rgba(255,255,255,.07);transition:transform .18s}
+#notifications .notification-manage[open] .manage-chevron{transform:rotate(180deg)}
+#notifications .notification-manage-body{display:grid;gap:12px;padding:0 12px 13px;border-top:1px solid rgba(255,255,255,.08)}
+#notifications .notification-action-group{padding-top:11px}
+#notifications .notification-action-heading{display:block;margin:0 0 7px;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
+#notifications .notification-action-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#notifications .notification-action-grid button{min-width:0;min-height:39px;margin:0;padding:8px 7px;border:1px solid rgba(255,255,255,.11);border-radius:9px;background:rgba(255,255,255,.065);font-size:11px;font-weight:650;line-height:1.25}
+#notifications .notification-action-grid button.danger{border-color:rgba(255,105,135,.22);background:rgba(255,80,110,.075);color:#ff8299}
+#notifications .notification-action-grid button:active{transform:scale(.98)}
+@media(max-width:520px){
+ #notifications .notification-category{padding:10px}
+ #notifications .notification-action-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #notifications .notification-action-grid button{min-height:42px;font-size:11px}
+ #notifications .manage-summary-hint{display:none}
+}
+
+
+/* Notification category navigation: desktop tabs, compact mobile picker */
+#notifications .notification-category{
+  margin:14px 0 13px;padding:15px;
+  border:1px solid rgba(255,255,255,.12);border-radius:16px;
+  background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+#notifications .notification-category-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px
+}
+#notifications .notification-category-heading strong{display:block;color:var(--text);font-size:13px;font-weight:800}
+#notifications .notification-category-heading small{display:block;margin-top:3px;color:var(--muted);font-size:10px}
+#notifications .notification-category-heading .notification-category-count{
+  padding:6px 10px;border:1px solid rgba(255,255,255,.1);border-radius:20px;
+  background:rgba(255,255,255,.07);color:var(--text);font-size:10px;font-weight:750;white-space:nowrap
+}
+#notifications .notification-desktop-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#notifications .notification-category-tab{
+  display:flex;align-items:center;gap:10px;min-width:0;min-height:70px;padding:11px 12px;
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;
+  background:rgba(12,20,34,.43);color:var(--text);text-align:left;cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease,box-shadow .16s ease
+}
+#notifications .notification-category-tab:hover{background:rgba(255,255,255,.075);border-color:rgba(255,255,255,.22)}
+#notifications .notification-category-tab.active{
+  border-color:rgba(255,111,74,.52);
+  background:linear-gradient(135deg,rgba(255,105,65,.17),rgba(255,255,255,.045));
+  box-shadow:inset 0 0 0 1px rgba(255,105,65,.09),0 5px 18px rgba(0,0,0,.1)
+}
+#notifications .category-tab-icon{
+  display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:10px;
+  background:rgba(255,255,255,.075);color:#cbd7e7
+}
+#notifications .notification-category-tab.active .category-tab-icon{background:rgba(255,111,74,.15);color:#ff987d}
+#notifications .category-tab-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#notifications .category-tab-copy{display:block;flex:1;min-width:0}
+#notifications .category-tab-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:800}
+#notifications .category-tab-copy small{display:block;margin-top:4px;color:var(--muted);font-size:9px;white-space:nowrap}
+#notifications .category-tab-count{
+  flex:0 0 auto;max-width:88px;padding:5px 7px;border:1px solid rgba(255,255,255,.08);
+  border-radius:20px;background:rgba(255,255,255,.07);color:var(--muted);
+  font-size:9px;font-weight:750;white-space:nowrap
+}
+#notifications .notification-category-tab.active .category-tab-count{color:#ffd0c3;border-color:rgba(255,140,110,.18);background:rgba(255,111,74,.11)}
+#notifications .notification-mobile-picker{display:none}
+#notifications .notification-category-tab:focus-visible,#notifications #notificationCategoryMenu:focus-visible{
+  outline:2px solid rgba(255,130,95,.9);outline-offset:3px
+}
+@media(max-width:760px){
+ #notifications .notification-category{padding:11px;border-radius:13px}
+ #notifications .notification-category-heading{margin-bottom:9px}
+ #notifications .notification-category-heading strong{font-size:12px}
+ #notifications .notification-category-heading small{font-size:9px}
+ #notifications .notification-desktop-tabs{display:none}
+ #notifications .notification-mobile-picker{display:block}
+ #notifications .notification-mobile-picker>label{display:block;margin:0 0 6px;color:var(--muted);font-size:10px;font-weight:700}
+ #notifications .notification-category-control{
+   position:relative;display:flex;align-items:center;gap:9px;min-height:47px;padding:5px 11px;
+   border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(10,17,29,.62)
+ }
+ #notifications .notification-category-mark{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:8px;background:rgba(255,255,255,.07);color:#ff987d}
+ #notifications .notification-category-mark svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+ #notifications #notificationCategoryMenu{
+   flex:1;min-width:0;width:100%;margin:0;padding:8px 27px 8px 0;border:0;
+   background:transparent;color:var(--text);font-size:13px;font-weight:750;outline:none;
+   appearance:none;-webkit-appearance:none;color-scheme:dark
+ }
+ #notifications #notificationCategoryMenu option{background:#172132;color:#f7f9fc}
+ #notifications .mobile-picker-chevron{position:absolute;right:14px;width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);pointer-events:none;opacity:.75}
+ #notifications .notification-mobile-counts{display:flex;gap:6px;margin-top:8px;overflow-x:auto;scrollbar-width:none}
+ #notifications .notification-mobile-counts::-webkit-scrollbar{display:none}
+ #notifications .notification-mobile-counts>span{display:flex;align-items:center;gap:4px;flex:0 0 auto;padding:5px 7px;border:1px solid rgba(255,255,255,.08);border-radius:8px;color:var(--muted);font-size:9px}
+ #notifications .notification-mobile-counts b{color:var(--text);font-size:9px}
+}
+@media(min-width:761px) and (max-width:1050px){
+ #notifications .notification-category-tab{gap:7px;padding:10px}
+ #notifications .category-tab-icon{flex-basis:31px;width:31px;height:31px}
+ #notifications .category-tab-copy small{white-space:normal}
+ #notifications .category-tab-count{max-width:75px}
+}
+@media(prefers-reduced-motion:reduce){#notifications .notification-category-tab{transition:none}}
+
+
+/* Branded glass confirmation dialog for irreversible notification deletion */
+.notification-confirm-backdrop[hidden]{display:none!important}
+.notification-confirm-backdrop{
+ position:fixed;inset:0;z-index:100000;display:grid;place-items:center;
+ padding:18px;background:rgba(3,8,16,.76);
+ -webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);
+}
+.notification-confirm-dialog{
+ width:min(440px,100%);max-height:calc(100dvh - 36px);overflow:auto;
+ padding:25px;border:1px solid rgba(255,255,255,.16);border-radius:20px;
+ color:var(--text,#f5f7fb);
+ background:linear-gradient(145deg,rgba(35,43,60,.97),rgba(13,21,36,.98));
+ box-shadow:0 28px 90px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.07);
+ animation:notificationDialogIn .18s ease-out;
+}
+.notification-confirm-icon{
+ display:grid;place-items:center;width:48px;height:48px;margin-bottom:15px;
+ border:1px solid rgba(255,105,125,.22);border-radius:14px;
+ color:#ff8195;background:rgba(255,75,105,.11)
+}
+.notification-confirm-icon svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.notification-confirm-kicker{color:#ff91a2;font-size:10px;font-weight:850;letter-spacing:.12em;text-transform:uppercase}
+.notification-confirm-dialog h3{margin:7px 0 9px;color:var(--text,#f5f7fb);font-size:21px;line-height:1.25}
+.notification-confirm-dialog p{margin:0;color:var(--muted,#aab5c5);font-size:13px;line-height:1.65}
+.notification-confirm-dialog p strong{color:var(--text,#fff);font-weight:850}
+.notification-confirm-warning{
+ display:flex;align-items:flex-start;gap:9px;margin:17px 0 20px;padding:12px;
+ border:1px solid rgba(255,176,91,.2);border-radius:11px;
+ background:rgba(255,166,70,.075);color:#f3c58f;font-size:11px;line-height:1.5
+}
+.notification-confirm-warning svg{flex:0 0 17px;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.notification-confirm-actions{display:flex;justify-content:flex-end;gap:9px}
+.notification-confirm-actions button{
+ min-height:43px;padding:10px 15px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer
+}
+.notification-confirm-cancel{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:var(--text,#f5f7fb)}
+.notification-confirm-delete{border:1px solid rgba(255,105,125,.35);background:linear-gradient(135deg,#d94d68,#b92f50);color:#fff;box-shadow:0 7px 18px rgba(185,47,80,.2)}
+.notification-confirm-actions button:focus-visible{outline:2px solid #ff9b83;outline-offset:3px}
+body.notification-confirm-open{overflow:hidden}
+@keyframes notificationDialogIn{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){
+ .notification-confirm-dialog{padding:20px;border-radius:17px}
+ .notification-confirm-dialog h3{font-size:19px}
+ .notification-confirm-actions{display:grid;grid-template-columns:1fr 1fr}
+ .notification-confirm-actions button{padding:9px 8px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){.notification-confirm-dialog{animation:none}}
+
+
+/* Final fix: confirmation dialog is a body-level viewport overlay */
+body>.notification-confirm-backdrop{
+ position:fixed!important;inset:0!important;
+ z-index:2147483000!important;
+ display:grid!important;place-items:center!important;
+ box-sizing:border-box!important;
+ padding:calc(20px + env(safe-area-inset-top,0px)) 16px calc(20px + env(safe-area-inset-bottom,0px))!important;
+ overflow-y:auto!important;
+ background:rgba(3,8,16,.78)!important;
+ -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;
+}
+body>.notification-confirm-backdrop[hidden]{display:none!important}
+body>.notification-confirm-backdrop>.notification-confirm-dialog{
+ position:relative!important;z-index:1!important;
+ width:min(440px,100%)!important;
+ max-height:calc(100dvh - 40px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+ margin:auto!important;overflow-y:auto!important;overscroll-behavior:contain!important;
+ box-sizing:border-box!important;
+}
+@media(max-width:600px){
+ body>.notification-confirm-backdrop{padding:calc(14px + env(safe-area-inset-top,0px)) 12px calc(14px + env(safe-area-inset-bottom,0px))!important}
+ body>.notification-confirm-backdrop>.notification-confirm-dialog{
+  width:100%!important;max-width:440px!important;
+  max-height:calc(100dvh - 28px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;
+  padding:20px!important;border-radius:17px!important
+ }
+}
 
 </style>
 </head>
@@ -462,19 +768,19 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
  <button type="button" onclick="page('giftcards',this)">🎁 <span>Gift Cards</span></button>
  <button type="button" onclick="page('notifications',this)">🔔 <span>Alerts</span> <span class="nav-count" id="navCount">0</span></button>
  <div class="user-menu-wrap" id="userMenuWrap">
-  <button id="accountMenuButton" class="account-menu-button" type="button" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="userMenuPanel" title="Open account menu" aria-label="Open account menu">
+  <button id="accountMenuButton" class="account-menu-button" type="button" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="userMenuPanel" aria-label="Open account menu" title="Open account menu" aria-label="Open account menu">
    <span class="user-avatar" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.6-4 3.2-6 7.5-6s6.9 2 7.5 6"/></svg></span><span id="accountMenuLabel">Account</span><span class="menu-chevron" aria-hidden="true">⌄</span>
   </button>
   <div class="user-menu-panel" id="userMenuPanel" hidden>
    <div class="user-menu-heading"><span class="user-avatar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c.6-4 3.2-6 7.5-6s6.9 2 7.5 6"/></svg></span><div><strong id="userMenuName">Your workspace</strong><small id="userMenuEmail">Manage your account and tools</small></div></div>
    <div class="user-menu-group-label">WORKSPACE</div>
-   <button type="button" onclick="menuNavigate('updates')"><span>💹</span> Price Manager</button>
-   <button type="button" onclick="menuNavigate('history')"><span>🕘</span> Price Activity</button>
-   <button type="button" onclick="menuNavigate('settings')"><span>⚙️</span> Tools & Settings</button>
-   <button type="button" onclick="menuNavigate('apiimport')"><span>🔄</span> Supplier Sync</button>
+   <button type="button" onclick="menuNavigate('updates')"><span class="menu-item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M7 15l4-4 3 3 5-6"/><path d="M16 8h3v3"/></svg></span> Price Manager</button>
+   <button type="button" onclick="menuNavigate('history')"><span class="menu-item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> Price Activity</button>
+   <button type="button" onclick="menuNavigate('settings')"><span class="menu-item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19 13.5a7.5 7.5 0 0 0 0-3l2-1.5-2-3.5-2.4 1a7.5 7.5 0 0 0-2.6-1.5L13.5 2h-3L10 5a7.5 7.5 0 0 0-2.6 1.5L5 5.5 3 9l2 1.5a7.5 7.5 0 0 0 0 3L3 15l2 3.5 2.4-1A7.5 7.5 0 0 0 10 19l.5 3h3l.5-3a7.5 7.5 0 0 0 2.6-1.5l2.4 1L21 15z"/></svg></span> Tools & Settings</button>
+   <button type="button" onclick="menuNavigate('apiimport')"><span class="menu-item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M5.5 9A7 7 0 0 1 18 6l2 1M4 17l2 1a7 7 0 0 0 12.5-3"/></svg></span> Supplier Sync</button>
    <div class="user-menu-divider"></div>
-   <button type="button" onclick="closeUserMenu();openAuthPopup()"><span>🔐</span> Account & Sign in</button>
-   <button type="button" class="user-menu-signout" id="menuSignOut" onclick="closeUserMenu();signOutUser()" hidden><span>↪</span> Sign out</button>
+   <button type="button" onclick="closeUserMenu();openAuthPopup()"><span class="menu-item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg></span> Account & Sign in</button>
+   <button type="button" class="user-menu-signout" id="menuSignOut" onclick="closeUserMenu();signOutUser()" hidden><span class="menu-item-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l5-5-5-5M15 12H4"/><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/></svg></span> Sign out</button>
   </div>
  </div>
 </nav>
@@ -657,17 +963,49 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
  <div class="glass">
   <h2>🔔 Your Notifications</h2>
   <p class="muted">Out-of-stock alerts, price changes and newly discovered products appear here. All notifications are shown inside this app.</p>
-  <div class="notice-tabs" role="tablist" aria-label="Notification categories">
-   <button id="stockTab" class="active" role="tab" aria-selected="true" onclick="setNotificationType('stock')">
-    📦 Stock <span class="badge" id="stockAlertCount">0 unread</span>
-   </button>
-   <button id="priceTab" role="tab" aria-selected="false" onclick="setNotificationType('price')">
-    💰 Price <span class="badge" id="priceAlertCount">0 unread</span>
-   </button>
-   <button id="newProductTab" role="tab" aria-selected="false" onclick="setNotificationType('new')">
-    🆕 New Products <span class="badge" id="newProductAlertCount">0 unread</span>
-   </button>
-  </div>
+  <section class="notification-category" aria-label="Notification category">
+   <div class="notification-category-heading">
+    <div>
+     <strong>Notification categories</strong>
+     <small>Choose what you want to review</small>
+    </div>
+    <span class="notification-category-count" id="notificationCategoryCount">0 unread</span>
+   </div>
+   <div class="notification-desktop-tabs" role="tablist" aria-label="Notification categories">
+    <button type="button" id="stockTab" class="notification-category-tab active" role="tab" aria-selected="true" onclick="setNotificationType('stock')">
+     <span class="category-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h16v13H4zM3 4h18M8 11h8M8 15h5"/></svg></span>
+     <span class="category-tab-copy"><b>Stock</b><small>Availability updates</small></span>
+     <span class="category-tab-count" id="stockAlertCount">0 unread</span>
+    </button>
+    <button type="button" id="priceTab" class="notification-category-tab" role="tab" aria-selected="false" onclick="setNotificationType('price')">
+     <span class="category-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.7-2-2.5-5-2.5S7 6 7 7.5 9 10 12 10s5 1.1 5 2.5S15 15 12 15s-5-.8-5-2.5"/></svg></span>
+     <span class="category-tab-copy"><b>Price</b><small>Price changes</small></span>
+     <span class="category-tab-count" id="priceAlertCount">0 unread</span>
+    </button>
+    <button type="button" id="newProductTab" class="notification-category-tab" role="tab" aria-selected="false" onclick="setNotificationType('new')">
+     <span class="category-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
+     <span class="category-tab-copy"><b>New products</b><small>Recently discovered</small></span>
+     <span class="category-tab-count" id="newProductAlertCount">0 unread</span>
+    </button>
+   </div>
+   <div class="notification-mobile-picker">
+    <label for="notificationCategoryMenu">Notification type</label>
+    <div class="notification-category-control">
+     <span class="notification-category-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg></span>
+     <select id="notificationCategoryMenu" aria-label="Choose notification category" onchange="setNotificationType(this.value)">
+      <option value="stock">Stock notifications</option>
+      <option value="price">Price notifications</option>
+      <option value="new">New products</option>
+     </select>
+     <span class="mobile-picker-chevron" aria-hidden="true"></span>
+    </div>
+    <div class="notification-mobile-counts" aria-live="polite">
+     <span>Stock <b id="stockMobileCount">0 unread</b></span>
+     <span>Price <b id="priceMobileCount">0 unread</b></span>
+     <span>New <b id="newMobileCount">0 unread</b></span>
+    </div>
+   </div>
+  </section>
   <div class="notification-toolbar">
    <label class="notification-search-label">Search notifications
     <input id="notificationSearch" type="search" placeholder="Search product, status, category or note..." oninput="renderAlerts()">
@@ -678,23 +1016,62 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
    <button id="stockFilterOut" onclick="setStockStatusFilter('out')">Out of Stock <span class="badge" id="outOfStockCount">0</span></button>
    <button id="stockFilterIn" onclick="setStockStatusFilter('in')">In Stock</button>
   </div>
-  <div class="actions">
-   <button onclick="setAlertFilter('all')">All</button>
-   <button onclick="setAlertFilter('unread')">Unread</button>
-   <button onclick="setAlertFilter('read')">Read</button>
-   <button onclick="markAll()">Mark All Read</button>
-   <button onclick="selectAllNotifications()">Select Visible</button>
-   <button onclick="clearNotificationSelection()">Clear Selection</button>
-   <button class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
-   <button class="danger" onclick="deleteReadNotifications()">Delete Read</button>
-   <button class="danger" onclick="deleteAllNotifications()">Delete All</button>
-
-  </div>
+  <details class="notification-manage">
+   <summary>
+    <span class="manage-summary-left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg> Manage notifications</span>
+    <span class="manage-summary-hint">Filters & actions</span>
+    <span class="manage-chevron" aria-hidden="true">⌄</span>
+   </summary>
+   <div class="notification-manage-body">
+    <div class="notification-action-group">
+     <span class="notification-action-heading">Show</span>
+     <div class="notification-action-grid">
+      <button type="button" onclick="setAlertFilter('all')">All</button>
+      <button type="button" onclick="setAlertFilter('unread')">Unread</button>
+      <button type="button" onclick="setAlertFilter('read')">Read</button>
+     </div>
+    </div>
+    <div class="notification-action-group">
+     <span class="notification-action-heading">Reading & selection</span>
+     <div class="notification-action-grid">
+      <button type="button" onclick="markAll()">Mark All Read</button>
+      <button type="button" onclick="selectAllNotifications()">Select Visible</button>
+      <button type="button" onclick="clearNotificationSelection()">Clear Selection</button>
+     </div>
+    </div>
+    <div class="notification-action-group">
+     <span class="notification-action-heading">Delete</span>
+     <div class="notification-action-grid">
+      <button type="button" class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
+      <button type="button" class="danger" onclick="deleteReadNotifications()">Delete Read</button>
+      <button type="button" class="danger" onclick="deleteAllNotifications()">Delete all notifications</button>
+     </div>
+    </div>
+   </div>
+  </details>
   <label class="muted" style="display:flex;align-items:center;gap:8px">
    <input id="notificationMaster" type="checkbox" style="width:auto;margin:0" onchange="toggleAllVisibleNotifications(this.checked)">
    Select all notifications currently shown
   </label>
   <div id="alerts"></div>
+  <div id="deleteAllNotificationsDialog" class="notification-confirm-backdrop" hidden aria-hidden="true">
+   <section class="notification-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteAllDialogTitle" aria-describedby="deleteAllDialogDescription">
+    <div class="notification-confirm-icon" aria-hidden="true">
+     <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
+    </div>
+    <div class="notification-confirm-kicker">Permanent action</div>
+    <h3 id="deleteAllDialogTitle">Delete all notifications?</h3>
+    <p id="deleteAllDialogDescription">You are about to permanently delete <strong id="deleteAllNotificationCount">0</strong> notifications from this account.</p>
+    <div class="notification-confirm-warning">
+     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16.5h.01"/></svg>
+     <span>This cannot be undone. The notifications will be removed from your synced workspace.</span>
+    </div>
+    <div class="notification-confirm-actions">
+     <button type="button" class="notification-confirm-cancel" onclick="closeDeleteAllNotificationsDialog()">Cancel</button>
+     <button type="button" class="notification-confirm-delete" onclick="confirmDeleteAllNotifications()">Delete all notifications</button>
+    </div>
+   </section>
+  </div>
  </div>
 </section>
 
@@ -1336,9 +1713,38 @@ function deleteReadNotifications(){
  save();toast(count+" read notification(s) deleted");
 }
 function deleteAllNotifications(){
- if(!db.alerts.length)return toast("No notifications to delete");
- if(!confirm("Delete ALL "+db.alerts.length+" notifications? This cannot be undone."))return;
- db.alerts=[];save();toast("All notifications deleted");
+ const count=Array.isArray(db.alerts)?db.alerts.length:0;
+ if(!count)return toast("No notifications to delete");
+ const dialog=$("deleteAllNotificationsDialog");
+ const countLabel=$("deleteAllNotificationCount");
+ if(countLabel)countLabel.textContent=count.toLocaleString();
+ if(!dialog)return toast("Confirmation dialog is unavailable");
+ // Move the modal out of the page/nav stacking contexts before opening it.
+ if(dialog.parentElement!==document.body)document.body.appendChild(dialog);
+ dialog.hidden=false;
+ dialog.setAttribute("aria-hidden","false");
+ document.body.classList.add("notification-confirm-open");
+ const cancelButton=dialog.querySelector(".notification-confirm-cancel");
+ if(cancelButton)cancelButton.focus();
+}
+function closeDeleteAllNotificationsDialog(){
+ const dialog=$("deleteAllNotificationsDialog");
+ if(!dialog)return;
+ dialog.hidden=true;
+ dialog.setAttribute("aria-hidden","true");
+ document.body.classList.remove("notification-confirm-open");
+ const trigger=document.querySelector('#notifications button[onclick="deleteAllNotifications()"]');
+ if(trigger)trigger.focus();
+}
+function confirmDeleteAllNotifications(){
+ const dialog=$("deleteAllNotificationsDialog");
+ if(!dialog||dialog.hidden)return;
+ const count=Array.isArray(db.alerts)?db.alerts.length:0;
+ if(!count){closeDeleteAllNotificationsDialog();return toast("No notifications to delete");}
+ db.alerts=[];
+ save();
+ closeDeleteAllNotificationsDialog();
+ toast("All "+count.toLocaleString()+" notifications deleted");
 }
 function selectAllNotifications(){
  document.querySelectorAll("#alerts .notification-check").forEach(x=>x.checked=true);
@@ -1368,7 +1774,19 @@ function setNotificationType(type){
   const tab=$(key==="new"?"newProductTab":key+"Tab");
   if(tab){tab.classList.toggle("active",notificationType===key);tab.setAttribute("aria-selected",String(notificationType===key));}
  });
+ const categoryMenu=$("notificationCategoryMenu");
+ if(categoryMenu)categoryMenu.value=notificationType;
+ updateNotificationCategoryCount();
  renderAlerts();
+}
+function updateNotificationCategoryCount(){
+ const ids={stock:"stockAlertCount",price:"priceAlertCount",new:"newProductAlertCount"};
+ const source=$(ids[notificationType]);
+ const target=$("notificationCategoryCount");
+ if(target&&source)target.textContent=source.textContent||"0 unread";
+ [["stockAlertCount","stockMobileCount"],["priceAlertCount","priceMobileCount"],["newProductAlertCount","newMobileCount"]].forEach(([from,to])=>{
+  const a=$(from),b=$(to);if(a&&b)b.textContent=a.textContent||"0 unread";
+ });
 }
 function isStockAlert(x){
  return !!(x&&(x.isStockUpdate||/stock/i.test(String(x.type||""))));
@@ -2431,6 +2849,31 @@ window.addEventListener("error",event=>{
 window.addEventListener("unhandledrejection",event=>{
  console.error("Gaming Pasal async error:",event.reason);
  try{toast("Action failed: "+(event.reason?.message||String(event.reason)));}catch(_){}
+});
+
+
+document.addEventListener("keydown",function(event){
+ if(event.key==="Escape"){
+  const dialog=document.getElementById("deleteAllNotificationsDialog");
+  if(dialog&&!dialog.hidden)closeDeleteAllNotificationsDialog();
+ }
+});
+
+
+document.addEventListener("click",function(event){
+ const dialog=document.getElementById("deleteAllNotificationsDialog");
+ if(dialog&&!dialog.hidden&&event.target===dialog)closeDeleteAllNotificationsDialog();
+});
+document.addEventListener("keydown",function(event){
+ const dialog=document.getElementById("deleteAllNotificationsDialog");
+ if(!dialog||dialog.hidden)return;
+ if(event.key==="Tab"){
+  const focusables=Array.from(dialog.querySelectorAll('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')).filter(el=>el.offsetParent!==null);
+  if(!focusables.length)return;
+  const first=focusables[0],last=focusables[focusables.length-1];
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+ }
 });
 
 </script>
