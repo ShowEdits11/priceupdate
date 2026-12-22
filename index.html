@@ -1819,12 +1819,55 @@ async function copyG2BulkServers(){
 
 
 // New products discovered in the last 24 hours — dashboard list + clipboard export.
-function getHiddenNewProductIds(){try{return new Set(JSON.parse(localStorage.getItem("gamingPasalHiddenNewProducts")||"[]"));}catch(e){return new Set();}}
+// Quota-safe storage: keep this preference list small and never let a storage error
+// break the dashboard. If browser storage is full, the current page still works
+// using the in-memory set (hidden items remain hidden until the page is refreshed).
+const hiddenNewProductIdsMemory = new Set();
+const HIDDEN_NEW_PRODUCTS_KEY = "gamingPasalHiddenNewProducts";
+const HIDDEN_NEW_PRODUCTS_MAX = 300;
+
+function getHiddenNewProductIds(){
+ const hidden = new Set(hiddenNewProductIdsMemory);
+ try{
+  const raw = localStorage.getItem(HIDDEN_NEW_PRODUCTS_KEY);
+  if(!raw)return hidden;
+  const parsed = JSON.parse(raw);
+  if(Array.isArray(parsed)){
+   parsed.slice(-HIDDEN_NEW_PRODUCTS_MAX).forEach(id=>hidden.add(String(id)));
+   // Repair old/oversized values gradually by writing only a bounded list.
+   if(parsed.length > HIDDEN_NEW_PRODUCTS_MAX) saveHiddenNewProductIds(hidden);
+  }
+ }catch(e){
+  console.warn("Could not read hidden new-product preferences:",e);
+ }
+ return hidden;
+}
+
+function saveHiddenNewProductIds(hidden){
+ const ids = [...hidden].map(String).slice(-HIDDEN_NEW_PRODUCTS_MAX);
+ ids.forEach(id=>hiddenNewProductIdsMemory.add(id));
+ try{
+  localStorage.setItem(HIDDEN_NEW_PRODUCTS_KEY,JSON.stringify(ids));
+  return true;
+ }catch(error){
+  // A previous oversized value may itself be occupying the remaining quota.
+  try{
+   localStorage.removeItem(HIDDEN_NEW_PRODUCTS_KEY);
+   localStorage.setItem(HIDDEN_NEW_PRODUCTS_KEY,JSON.stringify(ids.slice(-100)));
+   return true;
+  }catch(secondError){
+   console.warn("Browser storage quota is full; hidden products are kept for this session only.",secondError);
+   return false;
+  }
+ }
+}
+
 function hideNewProductHere(id,checked){
  const hidden=getHiddenNewProductIds();
- if(checked)hidden.add(id);else hidden.delete(id);
- localStorage.setItem("gamingPasalHiddenNewProducts",JSON.stringify([...hidden]));
+ if(checked)hidden.add(String(id));else hidden.delete(String(id));
+ const saved=saveHiddenNewProductIds(hidden);
  renderDashboardNewProducts();
+ if(!saved)toast("Hidden for this session. Browser storage is full, so this setting may reset after refresh.");
 }
 function selectAllNewProductsHere(){
  document.querySelectorAll("#dashboardNewProducts .new-product-bulk-select").forEach(input=>input.checked=true);
@@ -1833,10 +1876,12 @@ function hideSelectedNewProductsHere(){
  const ids=[...document.querySelectorAll("#dashboardNewProducts .new-product-bulk-select:checked")].map(input=>input.value);
  if(!ids.length)return toast("Select new products first");
  const hidden=getHiddenNewProductIds();
- ids.forEach(id=>hidden.add(id));
- localStorage.setItem("gamingPasalHiddenNewProducts",JSON.stringify([...hidden]));
+ ids.forEach(id=>hidden.add(String(id)));
+ const saved=saveHiddenNewProductIds(hidden);
  renderDashboardNewProducts();
- toast(ids.length+" new product(s) hidden from this section. Inventory was not deleted.");
+ toast(saved
+  ? ids.length+" new product(s) hidden from this section. Inventory was not deleted."
+  : ids.length+" product(s) hidden for this session. Storage is full; the setting may reset after refresh.");
 }
 function getNewProducts24h(){
  const cutoff=Date.now()-24*60*60*1000,hidden=getHiddenNewProductIds();
