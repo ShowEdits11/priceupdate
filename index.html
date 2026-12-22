@@ -401,6 +401,48 @@ footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
 @media(max-width:390px){.nav>button{padding:8px 9px}.account-menu-button #accountMenuLabel{max-width:70px;overflow:hidden;text-overflow:ellipsis}}
 @media(prefers-reduced-motion:reduce){.menu-chevron{transition:none}}
 
+
+
+/* Final navigation layout correction: compact account control on every viewport */
+.nav{
+  position:sticky;top:env(safe-area-inset-top, 0px);z-index:1000;
+  display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;
+  gap:8px;min-width:0;max-width:100%;overflow:visible;
+  padding:9px;margin:0 0 20px;
+  isolation:isolate;
+}
+.nav>button{flex:0 1 auto;min-width:0;max-width:100%;}
+.user-menu-wrap{position:relative;display:flex;align-items:center;justify-content:flex-end;
+  flex:0 0 auto;width:auto;min-width:0;margin-left:auto;}
+.nav .account-menu-button{
+  display:inline-flex!important;align-items:center;justify-content:center;gap:9px;
+  width:auto!important;min-width:0;max-width:100%;min-height:44px;
+  padding:7px 12px!important;margin:0!important;white-space:nowrap;
+}
+.account-menu-button #accountMenuLabel{display:inline-block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu-chevron{flex:0 0 23px;width:23px;height:23px;font-size:15px;line-height:1}
+.user-menu-panel{max-width:min(300px,calc(100vw - 24px));max-height:min(70vh,520px);overflow-y:auto;overscroll-behavior:contain}
+@media(max-width:760px){
+  .nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:7px;padding:8px;overflow:visible;}
+  .nav>button{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;min-width:0;padding:10px 5px;font-size:11px;white-space:normal;}
+  .nav>button span:not(.nav-count){overflow:hidden;text-overflow:ellipsis;}
+  .user-menu-wrap{grid-column:1/-1;justify-self:end;align-self:center;width:auto;margin:0;}
+  .nav .account-menu-button{width:auto!important;min-width:0;max-width:100%;padding:7px 12px!important;}
+  .user-menu-panel{right:0;left:auto;top:calc(100% + 8px);width:min(290px,calc(100vw - 26px));}
+}
+@media(max-width:420px){
+  .nav{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+  .nav>button{min-height:42px;font-size:12px;}
+  .user-menu-wrap{grid-column:1/-1;justify-self:end;}
+  .nav .account-menu-button{min-height:43px;}
+  .account-menu-button #accountMenuLabel{max-width:125px;}
+}
+@media(min-width:761px){
+  .nav{flex-wrap:wrap;}
+  .user-menu-wrap{margin-left:auto;}
+}
+@media(prefers-reduced-motion:reduce){.menu-chevron{transition:none!important}}
+
 </style>
 </head>
 <body>
