@@ -749,6 +749,280 @@ body>.notification-confirm-backdrop>.notification-confirm-dialog{
  }
 }
 
+
+
+/* FINAL MOBILE STICKY NAV FIX
+   Keep the main menu attached to the top while allowing the menu items
+   to scroll horizontally on narrow screens. The account button stays visible. */
+html{scroll-padding-top:82px}
+.nav{
+  position:sticky!important;
+  top:env(safe-area-inset-top,0px)!important;
+  z-index:5000!important;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  margin-top:0!important;
+  isolation:isolate;
+}
+@media (max-width:760px){
+  .wrap{overflow:visible!important;}
+  .nav{
+    display:flex!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    gap:7px!important;
+    width:calc(100% + 18px)!important;
+    max-width:none!important;
+    min-width:0!important;
+    margin:0 -9px 15px!important;
+    padding:8px 9px!important;
+    top:env(safe-area-inset-top,0px)!important;
+    overflow-x:auto!important;
+    overflow-y:hidden!important;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none!important;
+    border-left:0!important;
+    border-right:0!important;
+    border-top:0!important;
+    border-radius:0 0 15px 15px!important;
+    background:rgba(8,14,25,.96)!important;
+    -webkit-backdrop-filter:blur(18px) saturate(145%);
+    backdrop-filter:blur(18px) saturate(145%);
+    box-shadow:0 9px 24px rgba(0,0,0,.30)!important;
+  }
+  .nav::-webkit-scrollbar{display:none!important;width:0!important;height:0!important}
+  .nav>button{
+    flex:0 0 auto!important;
+    min-width:max-content!important;
+    min-height:43px!important;
+    padding:9px 12px!important;
+    gap:6px!important;
+    font-size:12px!important;
+    line-height:1.15!important;
+    border-radius:12px!important;
+    white-space:nowrap!important;
+  }
+  .nav>button span:not(.nav-count){display:inline!important;white-space:nowrap!important}
+  .nav .nav-count{min-width:19px!important;height:19px!important}
+  .nav .user-menu-wrap{
+    position:sticky!important;
+    right:0!important;
+    z-index:5100!important;
+    flex:0 0 48px!important;
+    width:48px!important;
+    min-width:48px!important;
+    margin-left:auto!important;
+    padding:0 0 0 7px!important;
+    align-self:stretch;
+    justify-content:center!important;
+    background:linear-gradient(90deg,rgba(8,14,25,0),rgba(8,14,25,.98) 22%)!important;
+  }
+  .nav .account-menu-button{
+    display:grid!important;
+    place-items:center!important;
+    width:43px!important;
+    min-width:43px!important;
+    height:43px!important;
+    min-height:43px!important;
+    max-width:43px!important;
+    margin:0!important;
+    padding:5px!important;
+    border-radius:12px!important;
+    background:rgba(255,255,255,.09)!important;
+  }
+  .nav .account-menu-button #accountMenuLabel,
+  .nav .account-menu-button .menu-chevron{display:none!important}
+  .nav .account-menu-button .user-avatar{width:29px!important;height:29px!important;background:transparent!important}
+  .nav .account-menu-button .user-avatar svg{width:23px!important;height:23px!important}
+  .nav .user-menu-panel{
+    position:fixed!important;
+    top:calc(env(safe-area-inset-top,0px) + 62px)!important;
+    right:10px!important;
+    left:auto!important;
+    width:min(320px,calc(100vw - 20px))!important;
+    max-width:calc(100vw - 20px)!important;
+    max-height:calc(100dvh - 82px)!important;
+    overflow-y:auto!important;
+    z-index:99999!important;
+  }
+}
+@media(max-width:390px){
+  .nav{gap:5px!important;padding-left:7px!important;padding-right:7px!important}
+  .nav>button{padding:9px 10px!important;font-size:11px!important}
+  .nav .user-menu-wrap{flex-basis:45px!important;width:45px!important;min-width:45px!important;padding-left:5px!important}
+  .nav .account-menu-button{width:41px!important;min-width:41px!important;max-width:41px!important;height:41px!important;min-height:41px!important}
+}
+@media(prefers-reduced-motion:reduce){.nav{scroll-behavior:auto!important}}
+
+
+/* Mobile bottom navigation for sections that do not fit in the top bar */
+.mobile-bottom-nav,
+.mobile-more-panel{display:none}
+@media(max-width:760px){
+  .nav{display:none!important}
+  body{padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  .mobile-bottom-nav{
+    position:fixed;left:0;right:0;bottom:0;z-index:8000;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));
+    border-top:1px solid rgba(255,255,255,.13);
+    background:rgba(8,14,25,.94);
+    -webkit-backdrop-filter:blur(20px) saturate(145%);
+    backdrop-filter:blur(20px) saturate(145%);
+    box-shadow:0 -10px 30px rgba(0,0,0,.28)
+  }
+  .mobile-bottom-nav button{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:4px;min-width:0;min-height:52px;padding:6px 3px;
+    border:1px solid transparent;border-radius:12px;background:transparent;
+    color:#aeb9cb;font-size:10px;font-weight:750;line-height:1.15;
+    white-space:nowrap;touch-action:manipulation
+  }
+  .mobile-bottom-nav button .mobile-nav-icon{font-size:19px;line-height:1}
+  .mobile-bottom-nav button.active{
+    color:#fff;background:rgba(255,104,63,.16);
+    border-color:rgba(255,104,63,.28)
+  }
+  .mobile-bottom-nav button.active .mobile-nav-icon{filter:drop-shadow(0 2px 5px rgba(255,104,63,.35))}
+  .mobile-more-panel{
+    position:fixed;display:block;left:10px;right:10px;bottom:calc(76px + env(safe-area-inset-bottom,0px));
+    z-index:7999;padding:13px;border:1px solid rgba(255,255,255,.15);
+    border-radius:18px;background:rgba(13,21,36,.98);
+    -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+    box-shadow:0 18px 55px rgba(0,0,0,.48);
+    max-height:min(65dvh,480px);overflow-y:auto;
+    transform:translateY(10px);opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .16s ease,transform .16s ease,visibility .16s ease
+  }
+  .mobile-more-panel.open{opacity:1;transform:translateY(0);visibility:visible;pointer-events:auto}
+  .mobile-more-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 2px 11px}
+  .mobile-more-heading strong{font-size:14px}
+  .mobile-more-heading small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+  .mobile-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .mobile-more-grid button{
+    display:flex;align-items:center;gap:9px;min-width:0;min-height:54px;
+    padding:10px;border:1px solid rgba(255,255,255,.10);border-radius:12px;
+    background:rgba(255,255,255,.045);text-align:left;font-size:11px
+  }
+  .mobile-more-grid button:active{background:rgba(255,104,63,.15)}
+  .mobile-more-grid .mobile-more-icon{font-size:18px;flex:0 0 22px;text-align:center}
+  .mobile-more-grid button span:last-child{min-width:0;overflow-wrap:anywhere}
+  .mobile-more-backdrop{
+    position:fixed;inset:0;z-index:7998;background:rgba(0,0,0,.34);
+    opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s ease
+  }
+  .mobile-more-backdrop.open{opacity:1;visibility:visible;pointer-events:auto}
+}
+@media(max-width:360px){
+  .mobile-bottom-nav{padding-left:6px;padding-right:6px;gap:3px}
+  .mobile-bottom-nav button{font-size:9px}
+  .mobile-more-grid{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobile-more-panel,.mobile-more-backdrop{transition:none}
+}
+
+
+/* FINAL MOBILE NAVIGATION: five fixed items in one floating row */
+@media(max-width:760px){
+  body{
+    padding-bottom:calc(108px + env(safe-area-inset-bottom,0px))!important;
+  }
+  .mobile-bottom-nav{
+    position:fixed!important;
+    left:50%!important;
+    right:auto!important;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+    transform:translateX(-50%)!important;
+    width:calc(100% - 20px)!important;
+    max-width:560px!important;
+    display:grid!important;
+    grid-template-columns:repeat(5,minmax(0,1fr))!important;
+    align-items:center!important;
+    gap:2px!important;
+    padding:7px 8px!important;
+    border:1px solid rgba(255,255,255,.19)!important;
+    border-radius:25px!important;
+    background:rgba(17,24,39,.78)!important;
+    -webkit-backdrop-filter:blur(26px) saturate(175%)!important;
+    backdrop-filter:blur(26px) saturate(175%)!important;
+    box-shadow:0 12px 38px rgba(0,0,0,.42),
+               inset 0 1px 0 rgba(255,255,255,.13)!important;
+    overflow:visible!important;
+  }
+  .mobile-bottom-nav button{
+    width:100%!important;
+    min-width:0!important;
+    min-height:54px!important;
+    padding:6px 1px!important;
+    margin:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:center!important;
+    justify-content:center!important;
+    gap:4px!important;
+    border:1px solid transparent!important;
+    border-radius:17px!important;
+    background:transparent!important;
+    color:rgba(226,232,240,.76)!important;
+    font-size:10px!important;
+    font-weight:750!important;
+    line-height:1!important;
+    letter-spacing:-.15px!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:clip!important;
+    touch-action:manipulation;
+  }
+  .mobile-bottom-nav button .mobile-nav-icon{
+    display:block!important;
+    font-size:18px!important;
+    line-height:1!important;
+  }
+  .mobile-bottom-nav button.active,
+  .mobile-bottom-nav button#mobileMoreButton[aria-expanded="true"]{
+    color:#fff!important;
+    border-color:rgba(255,126,75,.38)!important;
+    background:linear-gradient(145deg,rgba(255,126,75,.28),rgba(255,94,52,.13))!important;
+    background:linear-gradient(145deg,rgba(255,126,75,.28),rgba(255,94,52,.13))!important;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),
+               0 3px 12px rgba(255,94,52,.13)!important;
+  }
+  .mobile-bottom-nav button.active .mobile-nav-icon,
+  .mobile-bottom-nav button#mobileMoreButton[aria-expanded="true"] .mobile-nav-icon{
+    filter:drop-shadow(0 2px 7px rgba(255,111,60,.55));
+  }
+  .mobile-more-panel{
+    left:10px!important;
+    right:10px!important;
+    bottom:calc(91px + env(safe-area-inset-bottom,0px))!important;
+    max-width:540px!important;
+    margin-left:auto!important;
+    margin-right:auto!important;
+    border-radius:20px!important;
+  }
+  .mobile-more-backdrop.open{z-index:7998!important}
+}
+@media(max-width:360px){
+  .mobile-bottom-nav{
+    width:calc(100% - 14px)!important;
+    padding:6px 5px!important;
+    gap:1px!important;
+    border-radius:22px!important;
+  }
+  .mobile-bottom-nav button{
+    min-height:51px!important;
+    font-size:9px!important;
+    letter-spacing:-.25px!important;
+  }
+  .mobile-bottom-nav button .mobile-nav-icon{font-size:17px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .mobile-bottom-nav,.mobile-bottom-nav button{transition:none!important}
+}
+
 </style>
 </head>
 <body>
@@ -2938,5 +3212,76 @@ document.addEventListener("keydown",function(event){
 });
 
 </script>
+
+<div class="mobile-more-backdrop" id="mobileMoreBackdrop" onclick="closeMobileMore()" aria-hidden="true"></div>
+<div class="mobile-more-panel" id="mobileMorePanel" role="dialog" aria-label="More workspace sections" aria-hidden="true">
+  <div class="mobile-more-heading">
+    <div><strong>More menu</strong><small>Additional workspace sections</small></div>
+    <button type="button" onclick="closeMobileMore()" aria-label="Close more menu" style="padding:7px 10px">✕</button>
+  </div>
+  <div class="mobile-more-grid">
+    <button type="button" onclick="mobileNavigate('updates')"><span class="mobile-more-icon">💹</span><span>Price Manager</span></button>
+    <button type="button" onclick="mobileNavigate('history')"><span class="mobile-more-icon">🕘</span><span>Price Activity</span></button>
+    <button type="button" onclick="mobileNavigate('apiimport')"><span class="mobile-more-icon">🔄</span><span>Supplier Sync</span></button>
+    <button type="button" onclick="mobileNavigate('settings')"><span class="mobile-more-icon">⚙️</span><span>Tools &amp; Settings</span></button>
+    <button type="button" onclick="mobileOpenAccount()"><span class="mobile-more-icon">👤</span><span>Account &amp; Sign in</span></button>
+  </div>
+</div>
+<nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
+  <button type="button" data-mobile-page="dashboard" onclick="mobileNavigate('dashboard')"><span class="mobile-nav-icon">⌂</span><span>Home</span></button>
+  <button type="button" data-mobile-page="games" onclick="mobileNavigate('games')"><span class="mobile-nav-icon">🎮</span><span>Games</span></button>
+  <button type="button" data-mobile-page="giftcards" onclick="mobileNavigate('giftcards')"><span class="mobile-nav-icon">🎁</span><span>Gift Cards</span></button>
+  <button type="button" data-mobile-page="notifications" onclick="mobileNavigate('notifications')"><span class="mobile-nav-icon">🔔</span><span>Alerts</span></button>
+  <button type="button" id="mobileMoreButton" aria-expanded="false" aria-controls="mobileMorePanel" onclick="toggleMobileMore()"><span class="mobile-nav-icon">☰</span><span>More</span></button>
+</nav>
+<script>
+function closeMobileMore(){
+  const panel=document.getElementById('mobileMorePanel');
+  const backdrop=document.getElementById('mobileMoreBackdrop');
+  const button=document.getElementById('mobileMoreButton');
+  if(panel){panel.classList.remove('open');panel.setAttribute('aria-hidden','true');}
+  if(backdrop)backdrop.classList.remove('open');
+  if(button)button.setAttribute('aria-expanded','false');
+}
+function toggleMobileMore(){
+  const panel=document.getElementById('mobileMorePanel');
+  const backdrop=document.getElementById('mobileMoreBackdrop');
+  const button=document.getElementById('mobileMoreButton');
+  if(!panel)return;
+  const opening=!panel.classList.contains('open');
+  panel.classList.toggle('open',opening);
+  panel.setAttribute('aria-hidden',String(!opening));
+  if(backdrop)backdrop.classList.toggle('open',opening);
+  if(button)button.setAttribute('aria-expanded',String(opening));
+}
+function mobileNavigate(id){
+  closeMobileMore();
+  if(typeof closeUserMenu==='function')closeUserMenu();
+  page(id);
+}
+function mobileOpenAccount(){
+  closeMobileMore();
+  if(typeof closeUserMenu==='function')closeUserMenu();
+  if(typeof openAuthPopup==='function')openAuthPopup();
+}
+function updateMobileNavActive(id){
+  document.querySelectorAll('#mobileBottomNav [data-mobile-page]').forEach(button=>{
+    button.classList.toggle('active',button.getAttribute('data-mobile-page')===id);
+  });
+}
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobileMore();});
+// Keep the bottom navigation in sync with all existing page() calls and dashboard actions.
+const originalMobilePage=window.page;
+if(typeof originalMobilePage==='function'){
+  window.page=function(id,btn){
+    originalMobilePage(id,btn);
+    updateMobileNavActive(id);
+    closeMobileMore();
+  };
+}
+document.addEventListener('DOMContentLoaded',()=>updateMobileNavActive(document.querySelector('.page.active')?.id||'dashboard'));
+updateMobileNavActive(document.querySelector('.page.active')?.id||'dashboard');
+</script>
 </body>
+
 </html>
