@@ -67,7 +67,9 @@ th{color:var(--muted)}
 .alert{padding:13px;border:1px solid var(--border);border-radius:12px;margin:10px 0}
 .alert.unread{border-left:3px solid var(--orange)}
 
-.alert.read{opacity:.65}\n.new-product-alert{border-color:rgba(255,130,90,.42);background:linear-gradient(145deg,rgba(255,94,52,.12),rgba(255,255,255,.025))}\n.new-product-alert .main-product-name{border-color:rgba(255,130,90,.25)}
+.alert.read{opacity:.65}
+.new-product-alert{border-color:rgba(255,130,90,.42);background:linear-gradient(145deg,rgba(255,94,52,.12),rgba(255,255,255,.025))}
+.new-product-alert .main-product-name{border-color:rgba(255,130,90,.25)}
 .stock-out{background:rgba(255,65,90,.12)!important;border:1px solid rgba(255,80,100,.55)!important}
 .stock-low{background:rgba(255,170,45,.10)!important}
 .stock-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:700}
@@ -300,12 +302,43 @@ button,.stat,.glass,.alert,.latest-price-card{ -webkit-tap-highlight-color:trans
 .auth-gate{position:fixed;inset:0;z-index:9999;background:rgba(3,7,16,.78);backdrop-filter:blur(14px);display:grid;place-items:center;padding:18px}
 .auth-card{position:relative;width:min(430px,100%);padding:28px;border:1px solid rgba(255,255,255,.18);border-radius:22px;background:linear-gradient(145deg,rgba(34,43,66,.97),rgba(13,20,35,.97));box-shadow:0 24px 90px rgba(0,0,0,.48)}
 .auth-brand{font-weight:950;letter-spacing:1.5px;font-size:19px}.auth-brand span{color:var(--orange)}
-.auth-card h2{margin:16px 0 6px}.auth-card label{display:block;margin:14px 0;font-size:13px;color:var(--muted)}.auth-card input{display:block;width:100%;margin-top:7px}
+.auth-card h2{margin:16px 0 6px}.auth-card label{display:block;margin:14px 0;font-size:13px;color:var(--muted)}.auth-card input{display:block;width:100%;margin-top:7px}.password-input-wrap{position:relative;margin-top:7px}.auth-card .password-input-wrap input{margin-top:0;padding-right:48px}.password-visibility-toggle{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:38px;height:34px;padding:5px!important;display:grid;place-items:center;border:0!important;background:transparent!important;color:var(--muted)!important;border-radius:8px!important;cursor:pointer}.password-visibility-toggle:hover{background:rgba(255,255,255,.09)!important;color:white!important}.password-visibility-toggle svg{width:19px;height:19px;display:block}
 .auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:20px 0 14px}.auth-tabs button.active{background:var(--orange);color:white;border-color:transparent}
 .auth-card form>button{width:100%;margin-top:8px}.auth-message{min-height:22px;margin-top:12px;font-size:13px;color:#ffd18b;overflow-wrap:anywhere}.auth-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--muted)}
 .auth-close{position:absolute;right:13px;top:13px;padding:7px 10px!important;background:rgba(255,255,255,.08)!important}
 body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;user-select:none}
 @media(max-width:600px){.auth-card{padding:23px 18px}.account-menu-button{margin-left:0!important}}
+
+.auth-link{display:block;width:100%;margin-top:10px;background:transparent!important;border:0!important;color:var(--orange)!important;text-align:right;text-decoration:underline;padding:7px;font-size:12px}
+#recoveryForm label{display:block;margin:10px 0}
+
+/* Gaming Pasal 2026 visual refresh */
+:root{--orange:#ff683f;--orange-soft:rgba(255,104,63,.14);--panel:rgba(19,28,45,.72);--border:rgba(183,198,224,.15);--muted:#a6b2c6}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background-color:#080d18;background-image:radial-gradient(ellipse at 8% -8%,rgba(255,94,52,.22),transparent 34%),radial-gradient(ellipse at 95% 5%,rgba(38,117,164,.22),transparent 36%),linear-gradient(160deg,#080d18,#0b1424 55%,#090f1c);background-attachment:fixed}
+.wrap{max-width:1500px;padding:clamp(12px,2.1vw,30px)}
+header{padding:5px 2px 17px;border-bottom:1px solid rgba(255,255,255,.07)}
+.logo{font-size:clamp(22px,2.4vw,29px);letter-spacing:-1.2px}
+.nav{position:sticky;top:8px;z-index:30;padding:8px;margin:0 0 20px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:rgba(8,14,25,.78);backdrop-filter:blur(20px);box-shadow:0 12px 32px rgba(0,0,0,.2)}
+.nav button{border-radius:11px;font-size:12px;font-weight:650;padding:10px 12px;white-space:nowrap}
+.nav button.active{box-shadow:0 6px 18px rgba(255,94,52,.22)}
+.account-menu-button{margin-left:auto!important}
+.welcome-banner{position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:center;gap:22px;overflow:hidden;margin:0 0 16px;padding:clamp(20px,3vw,34px);border:1px solid rgba(255,255,255,.14);border-radius:20px;background:linear-gradient(115deg,rgba(255,104,63,.17),rgba(20,39,64,.78) 52%,rgba(28,64,83,.48));box-shadow:0 18px 48px rgba(0,0,0,.2)}
+.welcome-banner:after{content:"";position:absolute;z-index:-1;width:260px;height:260px;right:8%;top:-170px;border-radius:50%;background:rgba(255,255,255,.08);filter:blur(2px)}
+.welcome-copy{min-width:0;max-width:720px}.welcome-eyebrow{font-size:10px;font-weight:850;letter-spacing:1.8px;color:#ffad92}.welcome-copy h1{margin:9px 0;font-size:clamp(23px,3.1vw,36px);letter-spacing:-1.1px;line-height:1.16}.welcome-copy h1 span{color:#ff9878;overflow-wrap:anywhere}.welcome-copy p{margin:0;color:#b7c2d4;font-size:13px;line-height:1.65;max-width:620px}.welcome-actions{display:flex;gap:9px;flex-wrap:wrap;flex-shrink:0}.welcome-actions button{min-height:43px}
+.stat{border-radius:16px;padding:19px;background:linear-gradient(145deg,rgba(29,43,65,.82),rgba(16,25,41,.68));transition:transform .2s ease,border-color .2s ease}.stat:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.25)}.stat strong{font-size:clamp(23px,2.4vw,30px);letter-spacing:-.8px}.stat small{font-size:11px;font-weight:650;letter-spacing:.15px}
+.glass{border-radius:18px}.page>.glass{padding:clamp(14px,2vw,22px)}
+.page h2{font-size:clamp(17px,1.8vw,20px);letter-spacing:-.25px}.page h3{font-size:14px}
+button{font-weight:600;border-radius:10px}button.primary{background:linear-gradient(135deg,#ff794f,#f4512d);border-color:rgba(255,142,109,.6);box-shadow:0 7px 18px rgba(255,94,52,.16)}button.danger{background:rgba(255,101,122,.07);border-color:rgba(255,101,122,.2)}
+input,select,textarea{border-radius:11px;min-height:43px}label{font-weight:600}label input,label select,label textarea{font-weight:450}
+.product-card{border-radius:16px;background:linear-gradient(150deg,rgba(35,49,72,.8),rgba(15,24,40,.76));transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}.product-card:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.25);box-shadow:0 15px 35px rgba(0,0,0,.22)}
+.tablebox{border-radius:14px}.tablebox th{background:rgba(255,255,255,.035);font-size:10px;text-transform:uppercase;letter-spacing:.7px}.tablebox td{line-height:1.5}.badge{font-weight:750;letter-spacing:.15px}
+.api-step{border-radius:15px}.api-step strong{font-size:13px}.api-step small{font-size:11px}.api-new-banner{border-radius:14px}
+#toast{max-width:min(440px,calc(100vw - 28px));right:14px;bottom:14px;border-radius:13px;background:rgba(19,29,46,.96);backdrop-filter:blur(18px);box-shadow:0 14px 40px rgba(0,0,0,.35);line-height:1.5}
+footer{padding:30px 10px 12px;letter-spacing:1.2px;font-weight:750}
+@media(max-width:760px){.welcome-banner{align-items:flex-start;flex-direction:column}.welcome-actions{width:100%}.welcome-actions button{flex:1}.nav{top:4px;gap:6px;padding:6px}.nav button{font-size:11px;padding:9px 10px}}
+@media(max-width:500px){.wrap{padding:9px}.welcome-banner{padding:19px 16px;border-radius:16px}.welcome-copy h1{font-size:24px}.welcome-actions{display:grid;grid-template-columns:1fr 1fr}.nav{margin-left:-2px;margin-right:-2px}.account-menu-button{margin-left:0!important}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -314,27 +347,31 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
 <header>
  <div>
   <div class="logo">GAMING <span>PASAL</span></div>
-  <div class="muted">Games & Gift Cards · Inventory · Supplier Price Manager</div>
+  <div class="muted">Your digital products, supplier prices and stock — all in one place.</div>
  </div>
- <span class="badge green">● Local Database Active</span>
+ <span class="badge green" id="cloudStatusBadge">● Secure workspace</span>
 </header>
 
 <div class="nav">
  <button class="active" onclick="page('dashboard',this)">Dashboard</button>
  <button onclick="page('games',this)">🎮 Games</button>
  <button onclick="page('giftcards',this)">🎁 Gift Cards</button>
- <button onclick="page('updates',this)">Price Updates</button>
+ <button onclick="page('updates',this)">💹 Price Manager</button>
  <button onclick="page('notifications',this)">Notifications <span id="navCount">0</span></button>
- <button onclick="page('history',this)">Price History</button>
- <button onclick="page('settings',this)">Settings</button>
- <button onclick="page('apiimport',this)">⬇ API Import</button>
+ <button onclick="page('history',this)">🕘 Price Activity</button>
+ <button onclick="page('settings',this)">⚙ Tools & Settings</button>
+ <button onclick="page('apiimport',this)">🔄 Supplier Sync</button>
  <button id="accountMenuButton" class="account-menu-button" onclick="openAuthPopup()" title="Account">👤 <span id="accountMenuLabel">Login</span></button>
 </div>
 
 <!-- DASHBOARD -->
 <section class="page active" id="dashboard">
+ <div class="welcome-banner">
+  <div class="welcome-copy"><span class="welcome-eyebrow">GAMING PASAL WORKSPACE</span><h1>Welcome back, <span id="dashboardWelcomeName">Gaming Pasal</span> 👋</h1><p>Keep your products organised, monitor supplier updates and manage your prices from one simple dashboard.</p></div>
+  <div class="welcome-actions"><button class="primary" type="button" onclick="page('games')">🎮 Manage Products</button><button type="button" onclick="page('apiimport')">🔄 Supplier Sync</button></div>
+ </div>
  <div class="grid">
-  <div class="stat"><strong id="totalGames">0</strong><small>Games Products</small></div>
+  <div class="stat"><strong id="totalGames">0</strong><small>Game Products</small></div>
   <div class="stat"><strong id="totalCards">0</strong><small>Gift Card Products</small></div>
   <div class="stat"><strong id="unread" class="orange">0</strong><small>Unread Notifications</small></div>
   <div class="stat"><strong id="totalChanges">0</strong><small>Price Changes</small></div>
@@ -342,8 +379,8 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
  
   <div class="glass" style="margin-top:17px">
    <div class="row">
-    <div><h2>⚡ One-click Inventory Check</h2><p class="muted">Check the complete G2Bulk catalogue for supplier price and stock changes. Selling prices are never changed by this check.</p></div>
-    <button class="primary" id="checkAllButton" onclick="checkAllProducts()">Check All Products Now</button>
+    <div><h2>⚡ One-click Inventory Check</h2><p class="muted">Check your saved products for supplier price and stock changes. Your selling prices stay unchanged during this check.</p></div>
+    <button class="primary" id="checkAllButton" onclick="checkAllProducts()">Check Prices & Stock</button>
    </div>
    <div class="progress-track"><span id="checkProgress"></span></div>
    <div class="muted" id="checkAllStatus">Ready · Games and Gift Cards will be checked together.</div>
@@ -410,10 +447,10 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
    </label>
   </div>
   <div class="actions">
-   <button onclick="selectCategory('game')">Select All Visible</button>
+   <button onclick="selectCategory('game')">Select Visible</button>
    <button onclick="clearSelection('game')">Clear Selection</button>
    <button class="danger" onclick="deleteSelected('game')">Delete Selected</button>
-   <button onclick="bulkPrice('game')">Bulk Price Update</button>
+   <button onclick="bulkPrice('game')">Bulk Edit Prices</button>
   </div>
   <div class="muted" id="gameCount"></div>
   <div id="gameRows" class="product-grid" aria-label="Games products"></div>
@@ -452,10 +489,10 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
    </label>
   </div>
   <div class="actions">
-   <button onclick="selectCategory('giftcard')">Select All Visible</button>
+   <button onclick="selectCategory('giftcard')">Select Visible</button>
    <button onclick="clearSelection('giftcard')">Clear Selection</button>
    <button class="danger" onclick="deleteSelected('giftcard')">Delete Selected</button>
-   <button onclick="bulkPrice('giftcard')">Bulk Price Update</button>
+   <button onclick="bulkPrice('giftcard')">Bulk Edit Prices</button>
   </div>
   <div class="muted" id="cardCount"></div>
   <div id="cardRows" class="product-grid" aria-label="Gift card products"></div>
@@ -465,7 +502,7 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
 <!-- PRICE UPDATE -->
 <section class="page" id="updates">
  <div class="glass">
-  <h2>Manual Price Update</h2>
+  <h2>💹 Update Product Prices</h2>
   <p class="muted">Choose Games or Gift Cards, select a product and confirm the new price.</p>
   <div class="two">
    <label>Product Section
@@ -503,7 +540,7 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
 <!-- NOTIFICATIONS -->
 <section class="page" id="notifications">
  <div class="glass">
-  <h2>Notifications</h2>
+  <h2>🔔 Your Notifications</h2>
   <p class="muted">Out-of-stock alerts, price changes and newly discovered products appear here. All notifications are shown inside this app.</p>
   <div class="notice-tabs" role="tablist" aria-label="Notification categories">
    <button id="stockTab" class="active" role="tab" aria-selected="true" onclick="setNotificationType('stock')">
@@ -531,7 +568,7 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
    <button onclick="setAlertFilter('unread')">Unread</button>
    <button onclick="setAlertFilter('read')">Read</button>
    <button onclick="markAll()">Mark All Read</button>
-   <button onclick="selectAllNotifications()">Select All Visible</button>
+   <button onclick="selectAllNotifications()">Select Visible</button>
    <button onclick="clearNotificationSelection()">Clear Selection</button>
    <button class="danger" onclick="deleteSelectedNotifications()">Delete Selected</button>
    <button class="danger" onclick="deleteReadNotifications()">Delete Read</button>
@@ -549,7 +586,7 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
 <!-- HISTORY -->
 <section class="page" id="history">
  <div class="glass">
-  <h2>Price History</h2>
+  <h2>🕘 Price Activity</h2>
   <input id="historySearch" placeholder="Search product..." oninput="renderAll()">
   <div class="tablebox">
    <table>
@@ -566,16 +603,16 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
 <!-- SETTINGS -->
 <section class="page" id="settings">
  <div class="glass">
-  <h2>Database Settings</h2>
-  <p class="muted">Local browser storage. Export backups regularly.</p>
+  <h2>🗂 Data & Backup</h2>
+  <p class="muted">Your inventory is saved to your secure account and synced across devices. You can also download a backup or import product lists here.</p>
   <div class="actions">
-   <button onclick="exportData()">Export All Data (JSON)</button>
-   <button class="primary" onclick="exportProductsCSV()">Export Products (CSV)</button>
-   <button onclick="document.getElementById('importFile').click()">Import Backup (JSON)</button>
-   <button class="primary" onclick="document.getElementById('importCSVFile').click()">Import Products (CSV)</button>
+   <button onclick="exportData()">⬇ Download Full Backup</button>
+   <button class="primary" onclick="exportProductsCSV()">⬇ Export Products (CSV)</button>
+   <button onclick="document.getElementById('importFile').click()">⬆ Restore Backup (JSON)</button>
+   <button class="primary" onclick="document.getElementById('importCSVFile').click()">⬆ Import Products (CSV)</button>
    <input id="importFile" type="file" accept=".json,application/json" hidden onchange="importData(event)">
    <input id="importCSVFile" type="file" accept=".csv,text/csv" hidden onchange="importProductsCSV(event)">
-   <button class="danger" onclick="resetDB()">Reset Everything</button>
+   <button class="danger" onclick="resetDB()">Reset Workspace</button>
   </div>
  </div>
  <div class="glass" style="margin-top:16px">
@@ -603,8 +640,8 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
 
 <section class="page" id="apiimport">
  <div class="glass">
-  <h2>⬇ G2Bulk · Product Sync Centre</h2>
-  <p class="muted">Automatically discover new Games and Gift Cards from G2Bulk, add them to the correct inventory section, and keep supplier prices updated. Selling Price is always 15% above Supplier Price.</p>
+  <h2>🔄 Supplier Catalogue Sync</h2>
+  <p class="muted">Bring the latest games and gift cards from your supplier into your inventory. New items are highlighted, and supplier price changes are tracked for you.</p>
   <div class="api-welcome">
    <div class="api-step"><strong>✨ How automatic import works</strong><small>1. Connect to the live G2Bulk catalogue. 2. Compare API IDs with saved products. 3. Add newly discovered products and highlight them. 4. Update supplier prices while keeping selling prices unchanged.</small></div>
    <div class="api-step"><strong>🔔 In-app new product alerts</strong><small>New items appear in the in-app Notifications section and are highlighted in the Games / Gift Cards lists.</small></div>
@@ -627,7 +664,7 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
   </div>
   <p class="muted">API prices are imported in USD. Selling Price is always calculated at 15% above Supplier Price. Later supplier price syncs automatically recalculate selling price.</p>
   <div class="actions">
-   <button class="primary" id="apiImportButton" onclick="importG2BulkCatalog()">Fetch API & Import Products</button>
+   <button class="primary" id="apiImportButton" onclick="importG2BulkCatalog()">Sync Supplier Products</button>
     <button onclick="checkAllProducts()">⚡ Check All Stock & Prices</button>
    <button onclick="previewG2BulkCatalog()">Preview API Catalogue</button>
    <button onclick="page('games')">View Games</button>
@@ -639,24 +676,24 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
     <div class="muted">When a new product appears in G2Bulk, it is added to the correct section, highlighted with a NEW label for 24 hours, and added to in-app Notifications. Existing selling prices are preserved.</div>
    </div>
   <div class="glass" style="margin-top:16px;background:#ffffff05">
-   <h3>Search Live API Products</h3>
+   <h3>🔎 Find Products in Supplier Catalogue</h3>
    <p class="muted">Search by product name, game name, denomination or gift-card title. Matching live products are imported into the correct Games or Gift Cards section.</p>
    <div class="two">
     <label>Search product name<input id="apiProductSearch" placeholder="Example: PUBG, 60 UC, Steam, Google Play"></label>
     <label>Search section<select id="apiProductSearchType"><option value="all">Games + Gift Cards</option><option value="game">Games only</option><option value="giftcard">Gift Cards only</option></select></label>
    </div>
-   <div class="actions"><button class="primary" id="apiSearchButton" onclick="searchG2BulkProducts()">Search API Products & Import Matches</button><button onclick="clearApiSearch()">Clear Results</button></div>
+   <div class="actions"><button class="primary" id="apiSearchButton" onclick="searchG2BulkProducts()">Search & Add Matches</button><button onclick="clearApiSearch()">Clear Results</button></div>
    <div class="alert" id="apiSearchStatus">No search performed yet.</div>
    <div class="tablebox"><table style="min-width:650px"><thead><tr><th>Section</th><th>Product Name</th><th>Category / Game</th><th>API Price</th><th>API ID</th></tr></thead><tbody id="apiSearchRows"><tr><td colspan="5" class="empty">Search the live API catalogue to show matching products.</td></tr></tbody></table></div>
   </div>
-  <h3 style="margin-top:18px">Last Import Summary</h3>
+  <h3 style="margin-top:18px">📋 Latest Sync Summary</h3>
   <pre id="apiImportLog" style="white-space:pre-wrap;overflow-wrap:anywhere;background:#0d1422;border:1px solid var(--border);border-radius:10px;padding:12px;color:#cbd5e1;font-size:12px;max-height:260px;overflow:auto">No import run yet.</pre>
  </div>
  <div class="glass" style="margin-top:16px">
-  <h2>API Server Name Responder</h2>
+  <h2>🎮 Game Server Lookup</h2>
   <p class="muted">Search by game name (for example Genshin Impact or Mobile Legends) or enter its API code (for example genshin or mlbb). The responder resolves the game name to its API code automatically.</p>
   <label>Search Game Name / API Code<input id="serverGameCode" list="g2GameNameOptions" placeholder="Search PUBG Mobile, Genshin, MLBB..." autocomplete="off"><datalist id="g2GameNameOptions"></datalist></label>
-  <div class="actions"><button onclick="loadG2GameNames()">Load / Refresh Game Names</button><button class="primary" onclick="getG2BulkServers()">Get Server List</button><button onclick="copyG2BulkServers()">Copy Server Names</button></div>
+  <div class="actions"><button onclick="loadG2GameNames()">Load / Refresh Game Names</button><button class="primary" onclick="getG2BulkServers()">Find Server Names</button><button onclick="copyG2BulkServers()">Copy Server Names</button></div>
   <div class="alert" id="serverApiStatus">Enter a game code to request its server list.</div>
   <textarea id="serverApiNames" rows="8" readonly placeholder="Server names will appear here, one per line."></textarea>
  </div>
@@ -710,8 +747,19 @@ body.auth-locked .wrap> :not(#authGate){filter:blur(2px);pointer-events:none;use
   <div class="auth-tabs" id="authTabs"><button id="loginTab" class="active" type="button" onclick="setAuthMode('login')">Login</button><button id="signupTab" type="button" onclick="setAuthMode('signup')">Sign Up</button></div>
   <form id="authForm" onsubmit="submitAuth(event)">
    <label>Email address<input id="authEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-   <label>Password<input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"></label>
+   <label>Password<div class="password-input-wrap"><input id="authPassword" type="password" autocomplete="current-password" minlength="6" required placeholder="At least 6 characters"><button class="password-visibility-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="togglePasswordVisibility('authPassword',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
    <button id="authSubmit" class="primary" type="submit">Login</button>
+   <button id="forgotPasswordButton" class="auth-link" type="button" onclick="showForgotPassword()">Forgot password?</button>
+  </form>
+  <form id="forgotEmailForm" onsubmit="sendPasswordReset(event)" style="display:none;margin-top:12px">
+   <label>Email address<input id="forgotEmail" type="email" autocomplete="email" required placeholder="Enter your registered email"></label>
+   <button class="primary" type="submit" id="sendResetButton">Send reset link</button>
+   <button class="auth-link" type="button" onclick="backToLogin()">Back to Login</button>
+  </form>
+  <form id="recoveryForm" onsubmit="submitNewPassword(event)" style="display:none;margin-top:12px">
+   <label>New password<div class="password-input-wrap"><input id="recoveryPassword" type="password" minlength="6" autocomplete="new-password" required placeholder="Enter a new password"><button class="password-visibility-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="togglePasswordVisibility('recoveryPassword',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
+   <label>Confirm new password<div class="password-input-wrap"><input id="recoveryPasswordConfirm" type="password" minlength="6" autocomplete="new-password" required placeholder="Confirm your new password"><button class="password-visibility-toggle" type="button" aria-label="Show password" aria-pressed="false" onclick="togglePasswordVisibility('recoveryPasswordConfirm',this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
+   <button class="primary" type="submit" id="recoverySubmit">Update Password</button>
   </form>
   <div id="authMessage" class="auth-message" aria-live="polite"></div>
   <div class="auth-footer"><span id="authUserLabel"></span><button id="signOutButton" type="button" style="display:none" onclick="signOutUser()">Sign out</button></div>
@@ -729,13 +777,14 @@ const CLOUD_TABLE="gaming_pasal_user_data";
 const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null,authReady=false,cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false,lastLoadedUserId=null,loadingUserId=null,authLoadPromise=null;
 let authMode="login";
-let db={products:[],history:[],alerts:[]};
+let db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};
 let selected={game:new Set(),giftcard:new Set()};
 let alertFilter="all";
 let notificationType="stock";
 let stockStatusFilter="all";
 let priceMonitorTimer=null;
 let autoInventoryTimer=null;
+let autoCheckCountdownTimer=null;
 let autoCatalogImportTimer=null;
 let autoCatalogImportInProgress=false;
 let inventoryCheckInProgress=false;
@@ -746,25 +795,83 @@ const AUTO_INVENTORY_INTERVAL=10*60*1000;
 const AUTO_CATALOG_IMPORT_INTERVAL=60*60*1000;
 let apiSettings={url:"",method:"GET",interval:5,idField:"id",nameField:"name",priceField:"price",currencyField:"currency",headers:"",body:"{}"};
 const $=id=>document.getElementById(id);
+function togglePasswordVisibility(inputId,button){
+ const field=$(inputId);if(!field||!button)return;
+ const showing=field.type==="password";
+ field.type=showing?"text":"password";
+ button.setAttribute("aria-label",showing?"Hide password":"Show password");
+ button.setAttribute("aria-pressed",showing?"true":"false");
+ button.innerHTML=showing
+  ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 3 18 18"/><path d="M10.6 10.6a2 2 0 0 0 2.8 2.8"/><path d="M9.9 5.2A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a16 16 0 0 1-3.1 3.8"/><path d="M6.2 6.2C3.5 8 2 12 2 12s3.6 7 10 7a10 10 0 0 0 4-.8"/></svg>'
+  : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+}
+
 
 function userStorageKey(userId){return KEY+"_user_"+userId;}
 function setAuthMessage(message,isError=false){const el=$("authMessage");if(el){el.textContent=message||"";el.style.color=isError?"#ff8b9a":"#ffd18b";}}
-function setAuthMode(mode){authMode=mode==="signup"?"signup":"login";$("loginTab")?.classList.toggle("active",authMode==="login");$("signupTab")?.classList.toggle("active",authMode==="signup");$("authSubmit").textContent=authMode==="signup"?"Create Account":"Login";$("authTitle").textContent=authMode==="signup"?"Create your account":"Sign in to continue";$("authDescription").textContent=authMode==="signup"?"Create an account to securely save your Gaming Pasal inventory across devices.":"Please log in to access your saved inventory and run product checks.";$("authPassword").autocomplete=authMode==="signup"?"new-password":"current-password";setAuthMessage("");}
+function setAuthMode(mode){if($("recoveryForm"))$("recoveryForm").style.display="none";if($("authForm"))$("authForm").style.display="block";authMode=mode==="signup"?"signup":"login";$("loginTab")?.classList.toggle("active",authMode==="login");$("signupTab")?.classList.toggle("active",authMode==="signup");$("authSubmit").textContent=authMode==="signup"?"Create Account":"Login";$("authTitle").textContent=authMode==="signup"?"Create your account":"Sign in to continue";$("authDescription").textContent=authMode==="signup"?"Create an account to securely save your Gaming Pasal inventory across devices.":"Please log in to access your saved inventory and run product checks.";$("authPassword").autocomplete=authMode==="signup"?"new-password":"current-password";setAuthMessage("");}
 function openAuthPopup(){if(!supabaseClient){toast("Supabase client could not load. Refresh the page.");return;}$("authGate").style.display="grid";document.body.classList.toggle("auth-locked",!currentUser);if(currentUser){$("authTitle").textContent="Your account";$("authDescription").textContent="Your inventory is securely synced to your account.";$("authUserLabel").textContent=currentUser.email||"Signed in";$("authForm").style.display="none";$("authTabs").style.display="none";$("signOutButton").style.display="inline-flex";$("authClose").style.display="inline-flex";setAuthMessage("Cloud sync is active.");}else{$("authForm").style.display="block";$("authTabs").style.display="grid";$("signOutButton").style.display="none";$("authUserLabel").textContent="";$("authClose").style.display="none";setAuthMode(authMode);}}
 function closeAuthPopup(){if(!currentUser)return;$("authGate").style.display="none";}
 async function submitAuth(event){event.preventDefault();if(!supabaseClient)return;const email=$("authEmail").value.trim(),password=$("authPassword").value;const button=$("authSubmit");button.disabled=true;button.textContent=authMode==="signup"?"Creating account…":"Signing in…";setAuthMessage("Please wait…");try{if(authMode==="signup"){const {data,error}=await supabaseClient.auth.signUp({email,password});if(error)throw error;if(data.session){await handleAuthenticatedUser(data.session.user);setAuthMessage("Account created successfully.");}else{setAuthMessage("Account created. Check your email to confirm, then log in.");setAuthMode("login");}}else{const {data,error}=await supabaseClient.auth.signInWithPassword({email,password});if(error)throw error;await handleAuthenticatedUser(data.user);setAuthMessage("Login successful. Your saved data is loading…");}}catch(error){setAuthMessage(error.message||"Authentication failed.",true);}finally{button.disabled=false;button.textContent=authMode==="signup"?"Create Account":"Login";}}
-async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[]};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
-function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?(currentUser.email||"Account").split("@")[0]:"Login";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Login / Sign Up";}
-function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[]};}
+function showForgotPassword(){
+ if($("authForm"))$("authForm").style.display="none";
+ if($("authTabs"))$("authTabs").style.display="none";
+ if($("recoveryForm"))$("recoveryForm").style.display="none";
+ $("forgotEmailForm").style.display="block";
+ $("authTitle").textContent="Reset your password";
+ $("authDescription").textContent="Enter the email address registered to your Gaming Pasal account. We will send you a password reset link.";
+ $("forgotEmail").value=$("authEmail").value.trim();
+ setAuthMessage("");
+ $("forgotEmail").focus();
+}
+function backToLogin(){
+ $("forgotEmailForm").style.display="none";
+ $("authForm").style.display="block";
+ $("authTabs").style.display="grid";
+ setAuthMode("login");
+}
+async function sendPasswordReset(event){
+ if(event)event.preventDefault();
+ if(!supabaseClient)return;
+ const email=$("forgotEmail").value.trim();
+ if(!email){setAuthMessage("Please enter your registered email address.",true);$("forgotEmail").focus();return;}
+ const button=$("sendResetButton");button.disabled=true;button.textContent="Sending reset link…";
+ try{
+  const redirectTo=window.location.origin+window.location.pathname;
+  const {error}=await supabaseClient.auth.resetPasswordForEmail(email,{redirectTo});
+  if(error)throw error;
+  setAuthMessage("If an account exists for this email, a password reset link has been sent. Please check your inbox and spam folder.");
+  button.textContent="Email sent";
+ }catch(error){setAuthMessage(error.message||"Could not send password reset email.",true);button.disabled=false;button.textContent="Send reset link";}
+}
+async function submitNewPassword(event){
+ event.preventDefault();
+ const password=$("recoveryPassword").value,confirm=$("recoveryPasswordConfirm").value;
+ if(password.length<6){setAuthMessage("Password must be at least 6 characters.",true);return;}
+ if(password!==confirm){setAuthMessage("Passwords do not match.",true);return;}
+ const button=$("recoverySubmit");button.disabled=true;button.textContent="Updating…";
+ try{
+  const {data,error}=await supabaseClient.auth.updateUser({password});
+  if(error)throw error;
+  $("recoveryForm").style.display="none";
+  if(data?.user)await handleAuthenticatedUser(data.user);
+  setAuthMessage("Password updated successfully. You can now sign in with your new password.");
+ }catch(error){setAuthMessage(error.message||"Could not update password.",true);}
+ finally{button.disabled=false;button.textContent="Update Password";}
+}
+
+async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
+function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?(currentUser.email||"Account").split("@")[0]:"Sign in";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
+function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null}};}
 function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
 async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
 async function writeCloudData(){if(!currentUser||!supabaseClient)return;const payload={user_id:currentUser.id,data:db,updated_at:now()};const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(payload,{onConflict:"user_id"});if(error)throw error;try{localStorage.setItem(userStorageKey(currentUser.id),JSON.stringify(db));}catch(e){console.warn("Local cache skipped",e);}}
-function queueCloudSave(){if(!currentUser)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(async()=>{try{await writeCloudData();}catch(e){console.error("Cloud save failed",e);toast("Cloud sync failed: "+e.message);}},700);}
+function queueCloudSave(){if(!currentUser)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(async()=>{try{await writeCloudData();}catch(e){console.error("Cloud save failed",e);toast("Could not sync to your account. Check your connection and try again.");}},700);}
 async function flushCloudSave(){if(!currentUser)return;clearTimeout(cloudSyncTimer);await writeCloudData();}
-async function handleAuthenticatedUser(user){if(!user)return;if(lastLoadedUserId===user.id&&authReady){currentUser=user;updateAccountButton();return;}if(authLoadPromise&&loadingUserId===user.id)return authLoadPromise;stopUserTimers();authReady=false;currentUser=user;lastLoadedUserId=user.id;loadingUserId=user.id;document.body.classList.remove("auth-locked");$("authGate").style.display="none";authLoadPromise=(async()=>{try{const source=await loadUserData(user);authReady=true;updateAccountButton();renderAll();updateProductOptions();startUserTimers();toast(source==="cloud"?"Your latest cloud inventory has been restored.":source==="migrated"?"Your existing inventory has been moved to your account.":source==="local"?"Your saved inventory has been synced.":"Welcome! Your account is ready.");}catch(e){authReady=false;document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Could not load account data: "+e.message,true);toast("Cloud data could not be loaded.");}finally{loadingUserId=null;authLoadPromise=null;}})();return authLoadPromise;}
+async function handleAuthenticatedUser(user){if(!user)return;if(lastLoadedUserId===user.id&&authReady){currentUser=user;updateAccountButton();return;}if(authLoadPromise&&loadingUserId===user.id)return authLoadPromise;stopUserTimers();authReady=false;currentUser=user;lastLoadedUserId=user.id;loadingUserId=user.id;document.body.classList.remove("auth-locked");$("authGate").style.display="none";authLoadPromise=(async()=>{try{const source=await loadUserData(user);authReady=true;updateAccountButton();renderAll();updateProductOptions();startUserTimers();toast(source==="cloud"?"Your latest cloud inventory has been restored.":source==="migrated"?"Your existing inventory has been moved to your account.":source==="local"?"Your saved inventory has been synced.":"Welcome! Your account is ready.");}catch(e){authReady=false;document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("We could not load your saved workspace. Please check your connection and try again. Details: "+e.message,true);toast("Cloud data could not be loaded.");}finally{loadingUserId=null;authLoadPromise=null;}})();return authLoadPromise;}
 function startUserTimers(){if(!authReady||!currentUser)return;if(apiSettings.url)startPriceMonitor(false);startAutomaticInventoryChecks();startAutomaticCatalogImports();loadG2GameNames();}
-function stopUserTimers(){if(priceMonitorTimer){clearInterval(priceMonitorTimer);priceMonitorTimer=null;}if(autoInventoryTimer){clearInterval(autoInventoryTimer);autoInventoryTimer=null;}if(autoCatalogImportTimer){clearInterval(autoCatalogImportTimer);autoCatalogImportTimer=null;}}
-async function initializeSupabaseAuth(){if(!supabaseClient){document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Supabase SDK failed to load. Check your internet connection and refresh.",true);return;}supabaseClient.auth.onAuthStateChange((event,session)=>{if(session?.user)void handleAuthenticatedUser(session.user);else if(event==="SIGNED_OUT"){currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[]};renderAll();updateAccountButton();document.body.classList.add("auth-locked");$("authGate").style.display="grid";}});const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session?.user)await handleAuthenticatedUser(data.session.user);else{document.body.classList.add("auth-locked");$("authGate").style.display="grid";updateAccountButton();setAuthMode("login");}}
+function stopUserTimers(){if(priceMonitorTimer){clearInterval(priceMonitorTimer);priceMonitorTimer=null;}if(autoInventoryTimer){clearTimeout(autoInventoryTimer);autoInventoryTimer=null;}if(autoCheckCountdownTimer){clearInterval(autoCheckCountdownTimer);autoCheckCountdownTimer=null;}if(autoCatalogImportTimer){clearInterval(autoCatalogImportTimer);autoCatalogImportTimer=null;}}
+async function initializeSupabaseAuth(){if(!supabaseClient){document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Supabase SDK failed to load. Check your internet connection and refresh.",true);return;}supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){document.body.classList.remove("auth-locked");$("authGate").style.display="grid";$("authTabs").style.display="none";$("authForm").style.display="none";$("recoveryForm").style.display="block";$("authTitle").textContent="Set a new password";$("authDescription").textContent="Choose a new password for your Gaming Pasal account.";setAuthMessage("Enter and confirm your new password.");}else if(session?.user)void handleAuthenticatedUser(session.user);else if(event==="SIGNED_OUT"){currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};renderAll();updateAccountButton();document.body.classList.add("auth-locked");$("authGate").style.display="grid";}});const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session?.user)await handleAuthenticatedUser(data.session.user);else{document.body.classList.add("auth-locked");$("authGate").style.display="grid";updateAccountButton();setAuthMode("login");}}
 
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
 function now(){return new Date().toISOString()}
@@ -786,8 +893,10 @@ function load(){
  catch(e){console.warn("Could not load saved inventory:",e);}
 }
 function save(){
+ // Supabase is the primary store. Local storage is only a best-effort cache;
+ // a full browser quota must never block the cloud save or the interface.
  try{localStorage.setItem(KEY,JSON.stringify(db));}
- catch(e){toast("Could not save data: "+e.message);return;}
+ catch(e){console.warn("Local cache is full; continuing with cloud sync.",e);}
  renderAll();
  queueCloudSave();
 }
@@ -1128,14 +1237,6 @@ function setStockStatusFilter(filter){
  });
  renderAlerts();
 }
-function setNotificationType(type){
- notificationType=["stock","price","new"].includes(type)?type:"stock";
- ["stock","price","new"].forEach(key=>{
-  const tab=$(key==="new"?"newProductTab":key+"Tab");
-  if(tab){tab.classList.toggle("active",notificationType===key);tab.setAttribute("aria-selected",String(notificationType===key));}
- });
- renderAlerts();
-}
 function renderAlerts(){
  const alertsBox=$("alerts");
  if(!alertsBox)return;
@@ -1419,7 +1520,7 @@ function importData(e){
 }
 function resetDB(){
  if(!confirm("Delete all games, gift cards, alerts and histories?"))return;
- db={products:[],history:[],alerts:[]};
+ db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};
  selected={game:new Set(),giftcard:new Set()};save();
 }
 
@@ -1530,30 +1631,56 @@ async function checkAllProducts(options={}){
   const tracked=db.products.filter(p=>p.stock!==null&&p.stock!==undefined).length;
   const elapsed=Math.max(1,Math.round((Date.now()-started)/1000));
   if(progress)progress.style.width="100%";
-  const completedAt=date(now());
+  const completedIso=now(),completedAt=date(completedIso);
+  db.automation=db.automation||{};
+  db.automation.lastCheckAt=completedIso;
+  db.automation.nextCheckAt=new Date(Date.now()+AUTO_INVENTORY_INTERVAL).toISOString();
+  save(); // Persist the check timestamps in the user's Supabase JSON data.
   if(status)status.textContent=(automatic?"Automatic check complete · ":"Check complete · ")+result.gameRows+" game items · "+result.cardRows+" gift cards · "+result.updated+" updated · "+out+" currently out of stock · "+tracked+" products with tracked stock · "+elapsed+"s · "+completedAt+(result.errors.length?" · "+result.errors.length+" catalogue warning(s).":".");
-  const autoStatus=$("autoCheckStatus");
-  if(autoStatus)autoStatus.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Last check: '+esc(completedAt)+' · Next check in 10 minutes</span>';
+  renderAutoCheckStatus();
   if(!automatic)toast("Inventory check complete · "+result.updated+" updates · "+out+" out of stock");
   if(result.errors.length&&$("apiImportLog"))$("apiImportLog").textContent="Inventory check warnings:\n"+result.errors.join("\n");
  }catch(e){
   if(status)status.textContent=(automatic?"Automatic check failed: ":"Inventory check failed: ")+e.message+" · Check your connection/API access.";
   if(!automatic)toast("Inventory check failed: "+e.message);
-  const autoStatus=$("autoCheckStatus");
-  if(autoStatus)autoStatus.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Last attempt failed · Will retry in 10 minutes · '+esc(e.message)+'</span>';
+  db.automation=db.automation||{};
+  db.automation.lastCheckAt=db.automation.lastCheckAt||null;
+  db.automation.nextCheckAt=new Date(Date.now()+AUTO_INVENTORY_INTERVAL).toISOString();
+  save();
+  renderAutoCheckStatus("Last attempt failed · "+e.message);
  }finally{
   inventoryCheckInProgress=false;
   if(btn)btn.disabled=false;
   setTimeout(()=>{if(progress)progress.style.width="0%"},1800);
+  scheduleNextInventoryCheck();
  }
 }
+function renderAutoCheckStatus(extra){
+ const el=$("autoCheckStatus");if(!el)return;
+ const last=db.automation?.lastCheckAt;
+ const next=db.automation?.nextCheckAt;
+ let remaining="Next check scheduled";
+ if(next){const ms=Math.max(0,new Date(next).getTime()-Date.now());const totalSeconds=Math.ceil(ms/1000);const hours=Math.floor(totalSeconds/3600),mins=Math.floor((totalSeconds%3600)/60),secs=totalSeconds%60;remaining=ms<=0?"Checking shortly":"Next check in "+(hours?hours+"h ":"")+mins+"m "+String(secs).padStart(2,"0")+"s";}
+ el.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>'+(last?'Last check: '+esc(date(last))+' · ':'No completed check yet · ')+esc(extra||remaining)+'</span>';
+}
+
+function scheduleNextInventoryCheck(){
+ if(autoInventoryTimer)clearTimeout(autoInventoryTimer);
+ if(autoCheckCountdownTimer)clearInterval(autoCheckCountdownTimer);
+ if(!authReady||!currentUser)return;
+ db.automation=db.automation||{};
+ let nextAt=db.automation.nextCheckAt?new Date(db.automation.nextCheckAt).getTime():0;
+ if(!Number.isFinite(nextAt)||nextAt<=0){nextAt=Date.now()+2500;db.automation.nextCheckAt=new Date(nextAt).toISOString();save();}
+ renderAutoCheckStatus();
+ autoCheckCountdownTimer=setInterval(()=>renderAutoCheckStatus(),1000);
+ autoInventoryTimer=setTimeout(()=>checkAllProducts({automatic:true}),Math.max(1000,nextAt-Date.now()));
+}
 function startAutomaticInventoryChecks(){
- if(autoInventoryTimer)clearInterval(autoInventoryTimer);
- const status=$("autoCheckStatus");
- if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic checks enabled</strong><span>Checking Games + Gift Cards every 10 minutes.</span>';
- autoInventoryTimer=setInterval(()=>checkAllProducts({automatic:true}),AUTO_INVENTORY_INTERVAL);
- // Run once shortly after startup, then continue at 10-minute intervals.
- window.setTimeout(()=>checkAllProducts({automatic:true}),2500);
+ if(autoInventoryTimer)clearTimeout(autoInventoryTimer);
+ if(autoCheckCountdownTimer)clearInterval(autoCheckCountdownTimer);
+ if(!db.automation)db.automation={lastCheckAt:null,nextCheckAt:null};
+ // Preserve the saved next-check timestamp across refreshes and devices.
+ scheduleNextInventoryCheck();
 }
 // Server API response: show only extracted server names in the copyable plain-text list.
 function extractServerNames(data){
@@ -2053,6 +2180,7 @@ function renderAll(){
  if($("navCount"))$("navCount").textContent=unread;
  const active=document.querySelector(".page.active")?.id||"dashboard";
  if(active==="dashboard"){
+  renderAutoCheckStatus();
   // Dashboard no longer contains the New Products panel.
   if($("apiNewHighlightCount"))$("apiNewHighlightCount").textContent=getNewProducts24h().length+" highlighted";
  }else if(active==="games")renderInventory("game");
@@ -2067,7 +2195,7 @@ initializeSupabaseAuth().catch(error=>{console.error("Supabase auth initializati
 
 // Explicitly expose inline-button handlers on window for browser and embedded-view compatibility.
 [
- "openAuthPopup","closeAuthPopup","setAuthMode","submitAuth","signOutUser","page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
+ "openAuthPopup","closeAuthPopup","setAuthMode","submitAuth","sendPasswordReset","showForgotPassword","backToLogin","submitNewPassword","signOutUser","page","loadMoreList","setAlertFilter","openProduct","closeModal","saveProduct","checkAllProducts","setNotificationType","selectOne","selectCategory","clearSelection",
  "master","deleteOne","deleteSelected","startUpdate","updateProductOptions","loadCurrentPrice",
  "confirmPrice","bulkPrice","markRead","markAll","enableNotifications","exportData","importData",
  "resetDB","importG2BulkCatalog",
