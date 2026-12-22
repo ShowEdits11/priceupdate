@@ -777,7 +777,7 @@ const CLOUD_TABLE="gaming_pasal_user_data";
 const supabaseClient=window.supabase?.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 let currentUser=null,authReady=false,cloudSyncTimer=null,cloudSyncBusy=false,cloudSyncPending=false,lastLoadedUserId=null,loadingUserId=null,authLoadPromise=null;
 let authMode="login";
-let db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};
+let db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};
 let selected={game:new Set(),giftcard:new Set()};
 let alertFilter="all";
 let notificationType="stock";
@@ -860,9 +860,9 @@ async function submitNewPassword(event){
  finally{button.disabled=false;button.textContent="Update Password";}
 }
 
-async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
+async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
 function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?(currentUser.email||"Account").split("@")[0]:"Sign in";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
-function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null}};}
+function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
 function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
 async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
 async function writeCloudData(){if(!currentUser||!supabaseClient)return;const payload={user_id:currentUser.id,data:db,updated_at:now()};const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(payload,{onConflict:"user_id"});if(error)throw error;try{localStorage.setItem(userStorageKey(currentUser.id),JSON.stringify(db));}catch(e){console.warn("Local cache skipped",e);}}
@@ -871,7 +871,7 @@ async function flushCloudSave(){if(!currentUser)return;clearTimeout(cloudSyncTim
 async function handleAuthenticatedUser(user){if(!user)return;if(lastLoadedUserId===user.id&&authReady){currentUser=user;updateAccountButton();return;}if(authLoadPromise&&loadingUserId===user.id)return authLoadPromise;stopUserTimers();authReady=false;currentUser=user;lastLoadedUserId=user.id;loadingUserId=user.id;document.body.classList.remove("auth-locked");$("authGate").style.display="none";authLoadPromise=(async()=>{try{const source=await loadUserData(user);authReady=true;updateAccountButton();renderAll();updateProductOptions();startUserTimers();toast(source==="cloud"?"Your latest cloud inventory has been restored.":source==="migrated"?"Your existing inventory has been moved to your account.":source==="local"?"Your saved inventory has been synced.":"Welcome! Your account is ready.");}catch(e){authReady=false;document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("We could not load your saved workspace. Please check your connection and try again. Details: "+e.message,true);toast("Cloud data could not be loaded.");}finally{loadingUserId=null;authLoadPromise=null;}})();return authLoadPromise;}
 function startUserTimers(){if(!authReady||!currentUser)return;if(apiSettings.url)startPriceMonitor(false);startAutomaticInventoryChecks();startAutomaticCatalogImports();loadG2GameNames();}
 function stopUserTimers(){if(priceMonitorTimer){clearInterval(priceMonitorTimer);priceMonitorTimer=null;}if(autoInventoryTimer){clearTimeout(autoInventoryTimer);autoInventoryTimer=null;}if(autoCheckCountdownTimer){clearInterval(autoCheckCountdownTimer);autoCheckCountdownTimer=null;}if(autoCatalogImportTimer){clearInterval(autoCatalogImportTimer);autoCatalogImportTimer=null;}}
-async function initializeSupabaseAuth(){if(!supabaseClient){document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Supabase SDK failed to load. Check your internet connection and refresh.",true);return;}supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){document.body.classList.remove("auth-locked");$("authGate").style.display="grid";$("authTabs").style.display="none";$("authForm").style.display="none";$("recoveryForm").style.display="block";$("authTitle").textContent="Set a new password";$("authDescription").textContent="Choose a new password for your Gaming Pasal account.";setAuthMessage("Enter and confirm your new password.");}else if(session?.user)void handleAuthenticatedUser(session.user);else if(event==="SIGNED_OUT"){currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};renderAll();updateAccountButton();document.body.classList.add("auth-locked");$("authGate").style.display="grid";}});const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session?.user)await handleAuthenticatedUser(data.session.user);else{document.body.classList.add("auth-locked");$("authGate").style.display="grid";updateAccountButton();setAuthMode("login");}}
+async function initializeSupabaseAuth(){if(!supabaseClient){document.body.classList.add("auth-locked");$("authGate").style.display="grid";setAuthMessage("Supabase SDK failed to load. Check your internet connection and refresh.",true);return;}supabaseClient.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){document.body.classList.remove("auth-locked");$("authGate").style.display="grid";$("authTabs").style.display="none";$("authForm").style.display="none";$("recoveryForm").style.display="block";$("authTitle").textContent="Set a new password";$("authDescription").textContent="Choose a new password for your Gaming Pasal account.";setAuthMessage("Enter and confirm your new password.");}else if(session?.user)void handleAuthenticatedUser(session.user);else if(event==="SIGNED_OUT"){currentUser=null;authReady=false;stopUserTimers();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};renderAll();updateAccountButton();document.body.classList.add("auth-locked");$("authGate").style.display="grid";}});const {data,error}=await supabaseClient.auth.getSession();if(error)throw error;if(data.session?.user)await handleAuthenticatedUser(data.session.user);else{document.body.classList.add("auth-locked");$("authGate").style.display="grid";updateAccountButton();setAuthMode("login");}}
 
 function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random()}
 function now(){return new Date().toISOString()}
@@ -1520,7 +1520,7 @@ function importData(e){
 }
 function resetDB(){
  if(!confirm("Delete all games, gift cards, alerts and histories?"))return;
- db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null}};
+ db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};
  selected={game:new Set(),giftcard:new Set()};save();
 }
 
@@ -1733,19 +1733,27 @@ function clearServerResponse(){
 const G2B="https://api.g2bulk.com";
 let lastImportStats={games:0,giftcards:0,added:0,updated:0};
 let g2GamesCache=[];
-function g2ErrorMessage(data,status){return data?.message||data?.detail?.message||data?.error||("HTTP "+status)}
+function g2ErrorMessage(data,status){
+ const message=data?.message||data?.detail?.message||data?.error?.message||data?.error||data?.detail||data?.errors?.[0]?.message;
+ return typeof message==="string"?message:(message?JSON.stringify(message):("HTTP "+status));
+}
 async function g2Request(path,options={}){
  let response;
  try{
   response=await fetch(G2B+path,{...options,cache:"no-store",headers:{"Accept":"application/json",...(options.headers||{})}});
  }catch(e){
-  throw new Error("Could not reach G2Bulk API directly. Your browser/network may block the request. "+e.message);
+  throw new Error("Could not reach G2Bulk API ("+path+"). Check your internet connection and whether the browser allows this request. "+(e?.message||e));
  }
  const raw=await response.text();
  let data;
- try{data=JSON.parse(raw);}catch(e){throw new Error("G2Bulk returned a non-JSON response for "+path+": "+raw.slice(0,180));}
- if(!response.ok)throw new Error(g2ErrorMessage(data,response.status)+" [HTTP "+response.status+"]");
- if(data?.success===false)throw new Error(g2ErrorMessage(data,200));
+ try{data=raw?JSON.parse(raw):{};}catch(e){throw new Error("G2Bulk returned a non-JSON response for "+path+" (HTTP "+response.status+"): "+raw.slice(0,180));}
+ if(!response.ok||data?.success===false){
+  const detail=g2ErrorMessage(data,response.status);
+  if(/cannot read properties of undefined.*M_ID/i.test(detail)){
+   throw new Error("G2Bulk reported an internal M_ID error for "+path+" (HTTP "+response.status+"). The dashboard request reached the API, but the API could not process its own data. Please retry later or send G2Bulk support the endpoint and game code. This is not a missing M_ID field in the dashboard.");
+  }
+  throw new Error(detail+" [HTTP "+response.status+" · "+path+"]");
+ }
  return data;
 }
 async function g2get(path){return g2Request(path,{method:"GET"})}
@@ -1894,6 +1902,11 @@ async function importG2BulkCatalog(){
   const result=await fetchG2Catalogues(mode,markup,msg=>$("apiImportStatus").textContent=msg);
   if(mode==="all")finishG2CatalogueSync(result);
   const newlyAdded=baselineStarted?[]:db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
+  if(mode==="all"){
+   db.automation=db.automation||{};
+   db.automation.lastImportAt=now();
+   db.automation.nextImportAt=new Date(Date.now()+AUTO_CATALOG_IMPORT_INTERVAL).toISOString();
+  }
   save();
   const log=[...result.log,"New products: "+result.added,"Updated products: "+result.updated,
    ...(newlyAdded.length?["NEW PRODUCT NAMES:",...newlyAdded.map(p=>"• "+(p.type==="game"?"GAME: ":"GIFT CARD: ")+p.name)]:["New product names: none detected"]),
@@ -1923,6 +1936,9 @@ async function runAutomaticCatalogImport(){
   const baselineStarted=beginG2CatalogueSync();
   const result=await fetchG2Catalogues("all",markup,msg=>{if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import running</strong><span>'+esc(msg)+'</span>';});
   finishG2CatalogueSync(result);
+  db.automation=db.automation||{};
+  db.automation.lastImportAt=now();
+  db.automation.nextImportAt=new Date(Date.now()+AUTO_CATALOG_IMPORT_INTERVAL).toISOString();
   save();
   const newlyAdded=baselineStarted?[]:db.products.filter(p=>p.apiSource==="g2bulk"&&!previousIds.has(String(p.apiId||"")));
   const finished=date(now());
@@ -1931,22 +1947,49 @@ async function runAutomaticCatalogImport(){
   if(result.errors.length)log.push("Catalogue warnings:",...result.errors);
   if($("apiImportLog"))$("apiImportLog").textContent=log.join("\n");
   if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import complete · New: "+result.added+" · Updated: "+result.updated+" · Games: "+result.gameRows+" · Gift Cards: "+result.cardRows+" · "+finished;
-  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Last import: '+esc(finished)+' · Next full import in 60 minutes · '+(baselineStarted?'Initial catalogue baseline saved; existing products were not labelled NEW.':result.added+' genuinely new, '+result.updated+' updated.')+'</span>';
+  renderAutomaticImportStatus(baselineStarted?'Initial catalogue baseline saved; existing products were not labelled NEW.':result.added+' genuinely new, '+result.updated+' updated.');
   renderAll();
  }catch(err){
   g2BaselineMode=false;
   const message=String(err?.message||err);
-  if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled · Last attempt failed</strong><span>'+esc(message)+' · Will retry in 60 minutes.</span>';
+  db.automation=db.automation||{};
+  db.automation.nextImportAt=new Date(Date.now()+AUTO_CATALOG_IMPORT_INTERVAL).toISOString();
+  try{save();}catch(saveError){console.warn("Could not save failed-import schedule",saveError);}
+  renderAutomaticImportStatus("Last attempt failed: "+message);
   if($("apiImportStatus"))$("apiImportStatus").textContent="Automatic import failed: "+message+". Check API access, authentication and CORS.";
   console.error("Automatic G2Bulk import failed:",err);
  }finally{autoCatalogImportInProgress=false;}
 }
+function renderAutomaticImportStatus(extra){
+ const status=$("autoImportStatus");if(!status)return;
+ const automation=db.automation||{};
+ const last=automation.lastImportAt;
+ let next=automation.nextImportAt?new Date(automation.nextImportAt).getTime():0;
+ if(!Number.isFinite(next))next=0;
+ let countdown="Initial full import starting shortly.";
+ if(next){
+  const ms=Math.max(0,next-Date.now()),seconds=Math.ceil(ms/1000);
+  const hours=Math.floor(seconds/3600),minutes=Math.floor((seconds%3600)/60),secs=seconds%60;
+  countdown=ms<=0?"Next full import is starting shortly.":"Next full import in "+(hours?hours+"h ":"")+minutes+"m "+String(secs).padStart(2,"0")+"s";
+ }
+ status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>'+
+  (last?'Last import: '+esc(date(last))+' · ':'No completed full import yet · ')+esc(extra||countdown)+
+  (extra?' · '+esc(countdown):'')+'</span>';
+}
 function startAutomaticCatalogImports(){
  if(autoCatalogImportTimer)clearInterval(autoCatalogImportTimer);
- const status=$("autoImportStatus");
- if(status)status.innerHTML='<span class="auto-live-dot"></span><strong>Automatic API import enabled</strong><span>Full catalogue import every 60 minutes · first sync starting shortly.</span>';
- autoCatalogImportTimer=setInterval(runAutomaticCatalogImport,AUTO_CATALOG_IMPORT_INTERVAL);
- window.setTimeout(runAutomaticCatalogImport,8000);
+ db.automation=db.automation||{};
+ let next=db.automation.nextImportAt?new Date(db.automation.nextImportAt).getTime():0;
+ if(!Number.isFinite(next)||next<=0){next=Date.now()+8000;db.automation.nextImportAt=new Date(next).toISOString();save();}
+ renderAutomaticImportStatus();
+ const checkDue=()=>{
+  if(!currentUser||!authReady||autoCatalogImportInProgress)return;
+  const due=db.automation?.nextImportAt?new Date(db.automation.nextImportAt).getTime():0;
+  if(!due||Date.now()>=due)void runAutomaticCatalogImport();
+  else renderAutomaticImportStatus();
+ };
+ autoCatalogImportTimer=setInterval(checkDue,1000);
+ checkDue();
 }
 
 async function previewG2BulkCatalog(){
@@ -2012,21 +2055,40 @@ async function loadG2GameNames(){
  catch(e){$("serverApiStatus").textContent="Could not load game names: "+e.message}
 }
 async function getG2BulkServers(){
- const input=$("serverGameCode").value.trim();if(!input)return toast("Search or enter a game name first");
- $("serverApiStatus").textContent="Resolving game name and fetching server list…";
+ const input=$("serverGameCode").value.trim();
+ if(!input)return toast("Search or enter a game name first");
+ const status=$("serverApiStatus"),output=$("serverApiNames");
+ status.textContent="Resolving game and requesting its server list…";
+ output.value="";
  try{
-  if(!g2GamesCache.length){const d=await g2get("/v1/games");g2GamesCache=apiArray(d,"games");renderG2GameOptions();}
-  const game=g2GamesCache.find(g=>String(g.code).toLowerCase()===input.toLowerCase())||g2GamesCache.find(g=>String(g.name).toLowerCase()===input.toLowerCase())||g2GamesCache.find(g=>String(g.name).toLowerCase().includes(input.toLowerCase()));
-  const code=game?.code||input;
+  if(!Array.isArray(g2GamesCache)||!g2GamesCache.length){
+   const d=await g2get("/v1/games");
+   g2GamesCache=apiArray(d,"games").filter(g=>g&&typeof g==="object"&&g.code);
+   renderG2GameOptions();
+  }
+  const needle=input.toLocaleLowerCase();
+  const game=g2GamesCache.find(g=>String(g.code||"").toLocaleLowerCase()===needle)
+   ||g2GamesCache.find(g=>String(g.name||"").toLocaleLowerCase()===needle)
+   ||g2GamesCache.find(g=>String(g.name||"").toLocaleLowerCase().includes(needle));
+  const code=String(game?.code||input).trim();
+  if(!code)throw new Error("Select a valid game from the loaded G2Bulk game list.");
+  // G2Bulk documentation specifies POST /v1/games/servers with { game: "game_code" }.
   const data=await g2post("/v1/games/servers",{game:code});
-  const servers=data.servers||{};
-  const names=Object.entries(servers).map(([key,value])=>String(value||key));
-  $("serverApiNames").value=names.join("\n");
-  $("serverApiStatus").textContent=names.length?((game?game.name+" ("+code+")":"Game code "+code)+" · "+names.length+" server(s) found. Plain-text list ready to copy."):"The API returned no servers. This game may not require a server ID; check its required fields endpoint.";
+  const serverObject=data?.servers||data?.data?.servers||data?.result?.servers||data?.info?.servers||{};
+  if(!serverObject||typeof serverObject!=="object"||Array.isArray(serverObject))
+   throw new Error("G2Bulk returned an unexpected server-list format for game code '"+code+"'. No server list was changed.");
+  const names=Object.entries(serverObject).map(([key,value])=>String(value??key).trim()).filter(Boolean);
+  output.value=names.join("\n");
+  status.textContent=names.length
+   ?((game?game.name+" ("+code+")":"Game code "+code)+" · "+names.length+" server(s) found. List is ready to copy.")
+   :"No server list was returned. This game may not require a server ID; check the game's Required Fields endpoint.";
  }catch(e){
-  const msg=e.message||String(e);
-  $("serverApiNames").value="";
-  $("serverApiStatus").textContent=msg.includes("403")||(/does not/i.test(msg)&&/server/i.test(msg))?"This game does not require a server ID. No server list is available.":"Server request failed: "+msg;
+  const msg=String(e?.message||e||"Unknown error");
+  output.value="";
+  status.textContent=(/HTTP 403|does not require.*server|does not requires.*server/i.test(msg))
+   ?"This game does not require a server ID. No server list is available."
+   :"Server lookup failed: "+msg;
+  console.error("G2Bulk server lookup failed",{gameInput:input,error:e});
  }
 }
 async function copyG2BulkServers(){
