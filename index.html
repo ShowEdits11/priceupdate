@@ -1482,8 +1482,8 @@ html{scroll-padding-top:82px}
      <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
     </div>
     <div class="notification-confirm-kicker">Permanent action</div>
-    <h3 id="deleteAllDialogTitle">Delete all notifications?</h3>
-    <p id="deleteAllDialogDescription">You are about to permanently delete <strong id="deleteAllNotificationCount">0</strong> notifications from this account.</p>
+    <h3 id="deleteAllDialogTitle">Delete all stock notifications?</h3>
+    <p id="deleteAllDialogDescription">You are about to permanently delete <strong id="deleteAllNotificationCount">0</strong> stock notifications. Other notification categories will not be affected.</p>
     <div class="notification-confirm-warning">
      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4M12 16.5h.01"/></svg>
      <span>This cannot be undone. The notifications will be removed from your synced workspace.</span>
@@ -2175,23 +2175,38 @@ function deleteSelectedNotifications(){
  });
 }
 function deleteReadNotifications(){
- const ids=db.alerts.filter(a=>a.read).map(a=>String(a.alertId||a.id));
+ const category=notificationType;
+ const ids=(Array.isArray(db.alerts)?db.alerts:[])
+  .filter(a=>a&&getNotificationCategory(a)===category&&a.read)
+  .map(a=>String(a.alertId||a.id));
  const count=ids.length;
- if(!count)return toast("No read notifications to delete");
- openNotificationDeleteDialog("Delete read notifications?", "You are about to permanently delete "+count.toLocaleString()+" read notification"+(count===1?"":"s")+" from this account.",()=>{
-  const selectedIds=new Set(ids);
-  db.alerts=db.alerts.filter(a=>!selectedIds.has(String(a.alertId||a.id)));
-  save();toast(count+" read notification(s) deleted");
- });
+ const label=notificationCategoryLabel(category);
+ if(!count)return toast("No read "+label.toLowerCase()+" notifications to delete");
+ openNotificationDeleteDialog("Delete read "+label.toLowerCase()+" notifications?",
+  "You are about to permanently delete "+count.toLocaleString()+" read "+label.toLowerCase()+" notification"+(count===1?"":"s")+". Other notification categories will be kept.",()=>{
+   const selectedIds=new Set(ids);
+   db.alerts=db.alerts.filter(a=>!selectedIds.has(String(a.alertId||a.id)));
+   save();toast(count+" read "+label.toLowerCase()+" notification(s) deleted");
+  });
 }
+let pendingDeleteAllCategory="stock";
 function deleteAllNotifications(){
- const count=Array.isArray(db.alerts)?db.alerts.length:0;
- if(!count)return toast("No notifications to delete");
+ const category=notificationType;
+ const label=notificationCategoryLabel(category);
+ const count=(Array.isArray(db.alerts)?db.alerts:[]).filter(a=>a&&getNotificationCategory(a)===category).length;
+ if(!count)return toast("No "+label.toLowerCase()+" notifications to delete");
+ pendingDeleteAllCategory=category;
  const dialog=$("deleteAllNotificationsDialog");
  const countLabel=$("deleteAllNotificationCount");
+ const title=$("deleteAllDialogTitle");
+ const description=$("deleteAllDialogDescription");
+ const confirmButton=dialog?.querySelector(".notification-confirm-delete");
  if(countLabel)countLabel.textContent=count.toLocaleString();
+ if(title)title.textContent="Delete all "+label.toLowerCase()+" notifications?";
+ if(description)description.innerHTML='You are about to permanently delete <strong id="deleteAllNotificationCount">'+count.toLocaleString()+'</strong> '+label.toLowerCase()+' notification'+(count===1?"":"s")+'. Other notification categories will not be affected.';
+ if(confirmButton)confirmButton.textContent="Delete "+label.toLowerCase()+" notifications";
  if(!dialog)return toast("Confirmation dialog is unavailable");
- // Move the modal out of the page/nav stacking contexts before opening it.
+ // Move the modal out of page/nav stacking contexts before opening it.
  if(dialog.parentElement!==document.body)document.body.appendChild(dialog);
  dialog.hidden=false;
  dialog.setAttribute("aria-hidden","false");
@@ -2205,18 +2220,23 @@ function closeDeleteAllNotificationsDialog(){
  dialog.hidden=true;
  dialog.setAttribute("aria-hidden","true");
  document.body.classList.remove("notification-confirm-open");
+ pendingDeleteAllCategory=null;
  const trigger=document.querySelector('#notifications button[onclick="deleteAllNotifications()"]');
  if(trigger)trigger.focus();
 }
 function confirmDeleteAllNotifications(){
  const dialog=$("deleteAllNotificationsDialog");
  if(!dialog||dialog.hidden)return;
- const count=Array.isArray(db.alerts)?db.alerts.length:0;
- if(!count){closeDeleteAllNotificationsDialog();return toast("No notifications to delete");}
- db.alerts=[];
+ const category=pendingDeleteAllCategory||notificationType;
+ const label=notificationCategoryLabel(category);
+ const before=Array.isArray(db.alerts)?db.alerts.length:0;
+ const matching=(Array.isArray(db.alerts)?db.alerts:[]).filter(a=>a&&getNotificationCategory(a)===category);
+ const count=matching.length;
+ if(!count){closeDeleteAllNotificationsDialog();return toast("No "+label.toLowerCase()+" notifications to delete");}
+ db.alerts=db.alerts.filter(a=>!a||getNotificationCategory(a)!==category);
  save();
  closeDeleteAllNotificationsDialog();
- toast("All "+count.toLocaleString()+" notifications deleted");
+ toast(count.toLocaleString()+" "+label.toLowerCase()+" notification(s) deleted · "+(before-count).toLocaleString()+" other notification(s) kept");
 }
 function selectAllNotifications(){
  document.querySelectorAll("#alerts .notification-check").forEach(x=>x.checked=true);
@@ -2293,6 +2313,17 @@ function updateNotificationCategoryCount(){
 function isStockAlert(x){
  return !!(x&&(x.isStockUpdate||/stock/i.test(String(x.type||""))));
 }
+function isNewProductAlert(x){
+ return !!(x&&(x.isNewProduct||/new api product|new product/i.test(String(x.type||""))));
+}
+function getNotificationCategory(x){
+ if(isStockAlert(x))return "stock";
+ if(isNewProductAlert(x))return "new";
+ return "price";
+}
+function notificationCategoryLabel(category){
+ return category==="new"?"New product":category==="price"?"Price":"Stock";
+}
 function isOutOfStockAlert(x){
  if(!x)return false;
  const status=String(x.newStatus||x.status||"").trim().toLowerCase();
@@ -2316,9 +2347,9 @@ function renderAlerts(){
  if(stockFilters)stockFilters.style.display=notificationType==="stock"?"flex":"none";
 
  const allAlerts=Array.isArray(db.alerts)?db.alerts.filter(Boolean):[];
- const stockAlerts=allAlerts.filter(isStockAlert);
- const newProductAlerts=allAlerts.filter(x=>!!x.isNewProduct||/new api product|new product/i.test(String(x.type||"")));
- const priceAlerts=allAlerts.filter(x=>!isStockAlert(x)&&!newProductAlerts.includes(x));
+ const stockAlerts=allAlerts.filter(x=>getNotificationCategory(x)==="stock");
+ const newProductAlerts=allAlerts.filter(x=>getNotificationCategory(x)==="new");
+ const priceAlerts=allAlerts.filter(x=>getNotificationCategory(x)==="price");
  const outCount=stockAlerts.filter(isOutOfStockAlert).length;
  const stockCount=$("stockAlertCount"),priceCount=$("priceAlertCount"),outBadge=$("outOfStockCount");
  const newCount=$("newProductAlertCount");
