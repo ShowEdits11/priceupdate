@@ -1372,7 +1372,7 @@ html{scroll-padding-top:82px}
 <section class="page" id="notifications">
  <div class="glass">
   <h2>🔔 Your Notifications</h2>
-  <p class="muted">Out-of-stock alerts, price changes and newly discovered products appear here. All notifications are shown inside this app.</p>
+  <p class="muted">Back-in-stock alerts (0 → available), price changes and newly discovered products appear here. All notifications are shown inside this app.</p>
   <section class="notification-category" aria-label="Notification category">
    <div class="notification-category-heading">
     <div>
@@ -1937,30 +1937,25 @@ function saveProduct(){
  };
  const when=p.updated;
  if(old){
-  const oldStatus=old.status||"Active",oldStock=old.stock??null;
+  const oldStock=old.stock??null;
   Object.assign(old,p);
-  if(oldStatus!==status || oldStock!==stock){
-   const stockAlert={id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
+  // Stock notifications are sent ONLY when a previously zero-stock product
+  // becomes available again (0 -> any positive quantity).
+  const replenished=Number(oldStock)===0 && stock!==null && Number(stock)>0;
+  if(replenished){
+   db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
     parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
-    type:"Stock Updated",old:oldStock,value:stock,currency:p.currency,date:when,
-    note:oldStatus!==status?("Stock status changed: "+oldStatus+" → "+status):"Stock quantity updated",
-    read:false,isStockUpdate:true,oldStatus,newStatus:status};
-   db.alerts.unshift(stockAlert);
-   if(status==="Out of Stock"&&oldStatus!=="Out of Stock")sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" is now out of stock.","out-of-stock-"+p.id);
-   else if(status!==oldStatus)sendBrowserAlert("Gaming Pasal · Stock Updated",name+" · "+status+(stock===null?"":" · Qty: "+stock),"stock-update-"+p.id);
+    type:"Stock Updated",old:0,value:Number(stock),currency:p.currency,date:when,
+    note:"Back in stock · Quantity: "+Number(stock),read:false,isStockUpdate:true,
+    oldStatus:"Out of Stock",newStatus:"Active"});
+   sendBrowserAlert("Gaming Pasal · BACK IN STOCK",name+" is available again. Quantity: "+Number(stock),"back-in-stock-"+p.id);
   }
  }else{
   db.products.push(p);
   p.isNewProduct=true;p.newProductAt=when;
   db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,parentProductName:p.name,denominationName:"",type:"New Product",old:0,value:supplier,currency:p.currency,date:when,note:"New product added manually",read:false,isNewProduct:true});
   sendBrowserAlert("Gaming Pasal · NEW PRODUCT",p.name+" was added to "+(p.type==="game"?"Games":"Gift Cards")+".","new-product-"+p.id);
-  if(status==="Out of Stock")sendBrowserAlert("Gaming Pasal · OUT OF STOCK",p.name+" was added with Out of Stock status.","out-of-stock-"+p.id);
-  if(status==="Out of Stock"||stock!==null){
-   db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
-    parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
-    type:"Stock Updated",old:null,value:stock,currency:p.currency,date:when,
-    note:"Product added with stock status: "+status,isStockUpdate:true,newStatus:status,read:false});
-  }
+  // Adding a product is not a restock event. Do not create a stock alert here.
  }
  closeModal();save();toast("Product saved");
 
@@ -2875,17 +2870,20 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
   found.catalogueId=catalogueId??found.catalogueId;found.catalogueName=catalogueName??found.catalogueName;
   found.description=description??found.description;found.imageUrl=imageUrl??found.imageUrl;found.apiSource="g2bulk";found.apiId=String(apiId);
   if(stock!==undefined&&stock!==null){
-   const oldStock=previousStock,oldStatus=previousStatus;
-   const newStatus=Number(stock)===0?"Out of Stock":(oldStatus==="Out of Stock"?"Active":oldStatus);
-   if(oldStock!==stock||oldStatus!==newStatus){
-    found.stock=stock;found.status=newStatus;
+   const oldStock=previousStock;
+   const numericStock=Number(stock);
+   const newStatus=numericStock===0?"Out of Stock":(numericStock>0&&previousStatus==="Out of Stock"?"Active":previousStatus);
+   found.stock=numericStock;
+   found.status=newStatus;
+   // Notify only on a real restock transition: previous quantity exactly 0,
+   // new quantity greater than 0. Ignore all other stock changes.
+   if(Number(oldStock)===0 && numericStock>0){
     db.alerts.unshift({id:uid(),alertId:uid(),productId:found.id,section:type,name,
      parentProductName:found.parentProductName||found.name,denominationName:found.denominationName||"",
-     type:"Stock Updated",old:oldStock,value:stock,currency:found.currency||"USD",date:when,
-     note:"Stock updated from G2Bulk catalogue",read:false,isStockUpdate:true,oldStatus,newStatus});
-    if(newStatus==="Out of Stock"&&oldStatus!=="Out of Stock"){
-     sendBrowserAlert("Gaming Pasal · OUT OF STOCK",name+" is now out of stock.","out-of-stock-"+found.id);
-    }
+     type:"Stock Updated",old:0,value:numericStock,currency:found.currency||"USD",date:when,
+     note:"Back in stock · Quantity: "+numericStock,read:false,isStockUpdate:true,
+     oldStatus:"Out of Stock",newStatus:"Active"});
+    sendBrowserAlert("Gaming Pasal · BACK IN STOCK",name+" is available again. Quantity: "+numericStock,"back-in-stock-"+found.id);
    }
   }
   return "updated";
