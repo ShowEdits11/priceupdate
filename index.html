@@ -1160,6 +1160,83 @@ html{scroll-padding-top:82px}
 }
 
 </style>
+<style id="gp-glass-curved">
+/* Glass + curves: final layer, visual only. Delete this block to revert. */
+:root{
+ --r-xl:30px;--r-lg:24px;--r-md:18px;--r-pill:999px;
+ --glass-bg:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 55%,rgba(255,255,255,.07));
+ --glass-line:rgba(255,255,255,.18);
+ --glass-shine:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(255,255,255,.05);
+}
+/* Colour behind the glass, so the frost has something to blur */
+body{
+ background-color:#090d1c!important;
+ background-image:
+  radial-gradient(circle at 8% 12%,rgba(255,104,63,.42),transparent 32%),
+  radial-gradient(circle at 92% 18%,rgba(34,164,214,.36),transparent 34%),
+  radial-gradient(circle at 72% 88%,rgba(126,87,255,.32),transparent 36%),
+  radial-gradient(circle at 18% 82%,rgba(236,72,153,.22),transparent 32%)!important;
+ background-attachment:fixed!important;
+}
+/* Main panels */
+.page .glass,.page>.glass,.welcome-banner,.page .stat,.page .alert,.page .tablebox,.page pre,
+.modalbox,.auth-card,.notification-confirm-dialog{
+ background:var(--glass-bg)!important;
+ border:1px solid var(--glass-line)!important;
+ -webkit-backdrop-filter:blur(24px) saturate(170%)!important;
+ backdrop-filter:blur(24px) saturate(170%)!important;
+ box-shadow:0 18px 45px rgba(0,0,0,.26),var(--glass-shine)!important;
+}
+.page .glass,.page>.glass,.welcome-banner,.modalbox,.auth-card,.notification-confirm-dialog{border-radius:var(--r-xl)!important}
+/* Pop-ups stay darker so text is readable over the page */
+.modalbox,.auth-card,.notification-confirm-dialog,.user-menu-panel,.mobile-more-panel,#toast{
+ background:linear-gradient(145deg,rgba(40,50,76,.88),rgba(15,21,38,.92))!important;
+}
+.user-menu-panel,.mobile-more-panel,#toast{border-radius:var(--r-lg)!important;border-color:var(--glass-line)!important}
+.nav .user-menu-panel::before{display:none}
+.page .stat,.page .alert,.page .tablebox,.page pre{border-radius:var(--r-lg)!important}
+/* Keep the status colours on alerts */
+.page .alert.stock-out{border-color:rgba(255,101,122,.6)!important;background:linear-gradient(145deg,rgba(255,80,105,.2),rgba(255,255,255,.04))!important}
+.page .alert.new-product-alert{border-color:rgba(255,130,90,.55)!important}
+.page .alert.unread{border-left:3px solid var(--orange)!important}
+/* Cards: no blur here, to keep long product lists smooth on phones */
+.product-card,.latest-price-card,.api-step,.new-product-item{
+ border-radius:var(--r-lg)!important;background:var(--glass-bg)!important;
+ border-color:var(--glass-line);box-shadow:0 10px 28px rgba(0,0,0,.2),var(--glass-shine);
+}
+.product-card.new-api-product{box-shadow:inset 0 0 0 1px var(--orange),0 10px 28px rgba(0,0,0,.2)}
+/* Inner blocks */
+.auto-check-status,.api-new-banner,.alert .main-product-name,.product-notice-name,.latest-price-value,
+.product-card-prices>div,.latest-price-empty,.product-thumb,.product-thumb-placeholder,.product-image-preview,
+#notifications .notification-category,#notifications .notification-manage,
+#notifications .notification-category-tab,#notifications .custom-category-picker,
+#notifications .category-picker-options,.user-menu-panel>button,.mobile-more-grid button{border-radius:var(--r-md)!important}
+#notifications .category-tab-icon,#notifications .category-picker-options button{border-radius:14px!important}
+/* Buttons and fields */
+.wrap button,.modal button,.auth-gate button,.notification-confirm-actions button,
+.nav .account-menu-button,.badge,.product-variant{border-radius:var(--r-pill)!important}
+.wrap .user-menu-panel>button,#notifications .notification-category-tab,
+#notifications .category-picker-options button,#notifications .notification-category-control button{border-radius:var(--r-md)!important}
+input:not([type=checkbox]),select{border-radius:var(--r-md)!important}
+textarea{border-radius:var(--r-lg)!important}
+input:not([type=checkbox]),select,textarea{background-color:rgba(8,14,30,.55)!important;border-color:var(--glass-line)}
+input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
+/* Navigation bars */
+.nav{border-radius:var(--r-pill)!important;background:rgba(18,26,48,.62)!important;border:1px solid var(--glass-line)!important;box-shadow:0 14px 36px rgba(0,0,0,.28),var(--glass-shine)!important}
+@media(max-width:760px){
+ .mobile-bottom-nav{border-radius:var(--r-pill)!important;background:rgba(22,30,52,.68)!important}
+ .mobile-bottom-nav button{border-radius:var(--r-pill)!important}
+ .mobile-more-panel{border-radius:var(--r-xl)!important}
+ .page .glass,.page>.glass,.welcome-banner{border-radius:var(--r-lg)!important}
+ /* lighter blur for phone performance */
+ .page .glass,.page>.glass,.page .stat,.page .alert,.page .tablebox,.page pre,.welcome-banner{
+  -webkit-backdrop-filter:blur(12px) saturate(150%)!important;backdrop-filter:blur(12px) saturate(150%)!important}
+}
+@media(prefers-reduced-transparency:reduce){
+ .page .glass,.page>.glass,.welcome-banner,.page .stat,.page .alert,.page .tablebox,.nav,.mobile-bottom-nav{
+  background:#172036!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+}
+</style>
 </head>
 <body>
 <div class="wrap">
