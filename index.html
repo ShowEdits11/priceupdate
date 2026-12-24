@@ -1441,7 +1441,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
   <label>Reason / Note
    <input id="updateNote" placeholder="Supplier price changed...">
   </label>
-  <button class="primary" onclick="confirmPrice()">Confirm Price Update & Notify</button>
+  <button class="primary" onclick="confirmPrice()">Confirm Price Update</button>
  </div>
 </section>
 
@@ -1449,7 +1449,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
 <section class="page" id="notifications">
  <div class="glass">
   <h2>🔔 Your Notifications</h2>
-  <p class="muted">Back-in-stock alerts (0 → available), price changes and newly discovered products appear here. All notifications are shown inside this app.</p>
+  <p class="muted">Back-in-stock alerts (0 → available), denominations that are no longer available and newly discovered products appear here. All notifications are shown inside this app.</p>
   <section class="notification-category" aria-label="Notification category">
    <div class="notification-category-heading">
     <div>
@@ -1464,10 +1464,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
      <span class="category-tab-copy"><b>Stock</b><small>Availability updates</small></span>
      <span class="category-tab-count" id="stockAlertCount">0 unread</span>
     </button>
-    <button type="button" id="priceTab" class="notification-category-tab" role="tab" aria-selected="false" onclick="setNotificationType('price')">
-     <span class="category-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v18M17 7.5c0-1.7-2-2.5-5-2.5S7 6 7 7.5 9 10 12 10s5 1.1 5 2.5S15 15 12 15s-5-.8-5-2.5"/></svg></span>
-     <span class="category-tab-copy"><b>Price</b><small>Price changes</small></span>
-     <span class="category-tab-count" id="priceAlertCount">0 unread</span>
+    <button type="button" id="removedTab" class="notification-category-tab" role="tab" aria-selected="false" onclick="setNotificationType('removed')">
+     <span class="category-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM6 6l12 12"/></svg></span>
+     <span class="category-tab-copy"><b>Not Available</b><small>Removed denominations</small></span>
+     <span class="category-tab-count" id="removedAlertCount">0 unread</span>
     </button>
     <button type="button" id="newProductTab" class="notification-category-tab" role="tab" aria-selected="false" onclick="setNotificationType('new')">
      <span class="category-tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span>
@@ -1490,8 +1490,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
       <button type="button" role="option" aria-selected="true" data-category="stock" onclick="chooseNotificationCategory('stock')">
        <span>Stock notifications</span><span class="category-picker-radio"></span>
       </button>
-      <button type="button" role="option" aria-selected="false" data-category="price" onclick="chooseNotificationCategory('price')">
-       <span>Price notifications</span><span class="category-picker-radio"></span>
+      <button type="button" role="option" aria-selected="false" data-category="removed" onclick="chooseNotificationCategory('removed')">
+       <span>Not Available denominations</span><span class="category-picker-radio"></span>
       </button>
       <button type="button" role="option" aria-selected="false" data-category="new" onclick="chooseNotificationCategory('new')">
        <span>New products</span><span class="category-picker-radio"></span>
@@ -1500,7 +1500,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
     </div>
     <div class="notification-mobile-counts" aria-live="polite">
      <span>Stock <b id="stockMobileCount">0 unread</b></span>
-     <span>Price <b id="priceMobileCount">0 unread</b></span>
+     <span>Not Available <b id="removedMobileCount">0 unread</b></span>
      <span>New <b id="newMobileCount">0 unread</b></span>
     </div>
    </div>
@@ -1872,7 +1872,7 @@ async function submitNewPassword(event){
 
 async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();stopCloudRealtime();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();stopCloudRealtime();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
 function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?"My Account":"Account";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const menuName=$("userMenuName"),menuEmail=$("userMenuEmail"),menuOut=$("menuSignOut");if(menuName)menuName.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Welcome to Gaming Pasal";if(menuEmail)menuEmail.textContent=currentUser?currentUser.email:"Sign in to access your workspace";if(menuOut)menuOut.hidden=!currentUser;const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
-function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts:[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
+function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts.filter(a=>a&&getNotificationCategory(a)!=="price"):[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
 function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
 async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){cloudLastUpdatedAt=data.updated_at||null;applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
 async function writeCloudData(){if(!currentUser||!supabaseClient)return;const ownerId=currentUser.id;const stamp=now();const payload={user_id:ownerId,data:db,updated_at:stamp};const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(payload,{onConflict:"user_id"});if(error)throw error;if(currentUser?.id===ownerId){cloudLastUpdatedAt=stamp;try{localStorage.setItem(userStorageKey(ownerId),JSON.stringify(db));}catch(e){console.warn("Local cache skipped",e);}}}
@@ -2078,7 +2078,7 @@ function renderInventory(type){
     ${image?`<img class="product-thumb" src="${esc(image)}" alt="${esc(p.name)}" loading="lazy" decoding="async" fetchpriority="low" onerror="this.outerHTML='<div class=&quot;product-thumb-placeholder&quot;>🖼️</div>'">`:`<div class="product-thumb-placeholder">${type==="game"?"🎮":"🎁"}</div>`}
     <div class="product-card-name"><strong>${esc(p.name)}</strong>${p.denominationName||p.variant?`<span class="product-variant">${esc(p.denominationName||p.variant)}</span>`:""}${isNew?'<div style="margin-top:6px"><span class="new-product-badge">✦ NEW</span></div>':''}</div>
    </div>
-   <div class="product-card-meta"><span class="badge">${esc(p.category||"Uncategorized")}</span><span class="badge">${esc(p.status||"Active")}</span>${stock}</div>
+   <div class="product-card-meta"><span class="badge">${esc(p.category||"Uncategorized")}</span>${p.apiRemoved?'<span class="stock-pill out">● Not Available</span>':`<span class="badge">${esc(p.status||"Active")}</span>${stock}`}</div>
    <div class="product-card-prices"><div><small>Supplier Price</small><strong>${cash(p.supplier,p.currency)}</strong></div><div><small>Selling Price</small><strong>${cash(p.selling,p.currency)}</strong></div></div>
    <div class="muted">Updated: ${date(p.updated)}</div>
    <label class="product-card-select"><input type="checkbox" ${selected[type].has(p.id)?"checked":""} onchange="selectOne('${type}','${p.id}',this.checked)"> Select product</label>
@@ -2145,9 +2145,7 @@ function changeRecord(p,type,old,value,when,note){
   parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",
   type,old,value,currency:p.currency,date:when,note};
  db.history.unshift(h);
- // Only Supplier Price changes create in-app notifications.
- // Neither Supplier Price nor Selling Price changes trigger browser notifications.
- if(type==="Supplier Price")db.alerts.unshift({...h,alertId:uid(),read:false});
+ // Price changes are kept in history only; they do not create notifications.
 }
 
 function confirmPrice(){
@@ -2166,7 +2164,7 @@ function confirmPrice(){
  p.supplier=supplier;p.selling=selling;p.updated=when;
  $("updateNote").value="";
  save();
- toast("Prices confirmed. New notifications created.");
+ toast("Prices confirmed.");
 }
 
 function bulkPrice(type){
@@ -2338,8 +2336,8 @@ function syncNotificationMaster(){
 }
 
 function setNotificationType(type){
- notificationType=["stock","price","new"].includes(type)?type:"stock";
- ["stock","price","new"].forEach(key=>{
+ notificationType=["stock","removed","new"].includes(type)?type:"stock";
+ ["stock","removed","new"].forEach(key=>{
   const tab=$(key==="new"?"newProductTab":key+"Tab");
   if(tab){tab.classList.toggle("active",notificationType===key);tab.setAttribute("aria-selected",String(notificationType===key));}
  });
@@ -2348,7 +2346,7 @@ function setNotificationType(type){
  renderAlerts();
 }
 function syncNotificationCategoryPicker(){
- const labels={stock:"Stock notifications",price:"Price notifications",new:"New products"};
+ const labels={stock:"Stock notifications",removed:"Not Available denominations",new:"New products"};
  const selected=$("notificationCategorySelected");
  if(selected)selected.textContent=labels[notificationType]||labels.stock;
  document.querySelectorAll("#notificationCategoryOptions [data-category]").forEach(option=>{
@@ -2379,11 +2377,11 @@ document.addEventListener("keydown",event=>{
  if(event.key==="Escape")toggleNotificationCategoryMenu(false);
 });
 function updateNotificationCategoryCount(){
- const ids={stock:"stockAlertCount",price:"priceAlertCount",new:"newProductAlertCount"};
+ const ids={stock:"stockAlertCount",removed:"removedAlertCount",new:"newProductAlertCount"};
  const source=$(ids[notificationType]);
  const target=$("notificationCategoryCount");
  if(target&&source)target.textContent=source.textContent||"0 unread";
- [["stockAlertCount","stockMobileCount"],["priceAlertCount","priceMobileCount"],["newProductAlertCount","newMobileCount"]].forEach(([from,to])=>{
+ [["stockAlertCount","stockMobileCount"],["removedAlertCount","removedMobileCount"],["newProductAlertCount","newMobileCount"]].forEach(([from,to])=>{
   const a=$(from),b=$(to);if(a&&b)b.textContent=a.textContent||"0 unread";
  });
 }
@@ -2393,13 +2391,17 @@ function isStockAlert(x){
 function isNewProductAlert(x){
  return !!(x&&(x.isNewProduct||/new api product|new product/i.test(String(x.type||""))));
 }
+function isRemovedAlert(x){
+ return !!(x&&x.isRemoved);
+}
 function getNotificationCategory(x){
+ if(isRemovedAlert(x))return "removed";
  if(isStockAlert(x))return "stock";
  if(isNewProductAlert(x))return "new";
- return "price";
+ return "price"; // old price alerts: dropped when data is loaded
 }
 function notificationCategoryLabel(category){
- return category==="new"?"New product":category==="price"?"Price":"Stock";
+ return category==="new"?"New product":category==="removed"?"Not Available":"Stock";
 }
 function isOutOfStockAlert(x){
  if(!x)return false;
@@ -2426,16 +2428,16 @@ function renderAlerts(){
  const allAlerts=Array.isArray(db.alerts)?db.alerts.filter(Boolean):[];
  const stockAlerts=allAlerts.filter(x=>getNotificationCategory(x)==="stock");
  const newProductAlerts=allAlerts.filter(x=>getNotificationCategory(x)==="new");
- const priceAlerts=allAlerts.filter(x=>getNotificationCategory(x)==="price");
+ const removedAlerts=allAlerts.filter(isRemovedAlert);
  const outCount=stockAlerts.filter(isOutOfStockAlert).length;
- const stockCount=$("stockAlertCount"),priceCount=$("priceAlertCount"),outBadge=$("outOfStockCount");
+ const stockCount=$("stockAlertCount"),removedCount=$("removedAlertCount"),outBadge=$("outOfStockCount");
  const newCount=$("newProductAlertCount");
  if(stockCount)stockCount.textContent=stockAlerts.filter(x=>!x.read).length+" unread";
- if(priceCount)priceCount.textContent=priceAlerts.filter(x=>!x.read).length+" unread";
+ if(removedCount)removedCount.textContent=removedAlerts.filter(x=>!x.read).length+" unread";
  if(newCount)newCount.textContent=newProductAlerts.filter(x=>!x.read).length+" unread";
  if(outBadge)outBadge.textContent=outCount;
 
- let items=notificationType==="new"?newProductAlerts:(notificationType==="price"?priceAlerts:stockAlerts);
+ let items=notificationType==="new"?newProductAlerts:(notificationType==="removed"?removedAlerts:stockAlerts);
  const notificationQuery=($("notificationSearch")?.value||"").trim().toLowerCase();
  const productForAlert=x=>db.products.find(p=>String(p.id)===String(x.productId))||null;
  const mainProductName=x=>String(x.parentProductName||productForAlert(x)?.parentProductName||x.productName||x.mainProductName||productForAlert(x)?.name||x.name||"Unnamed product");
@@ -2463,19 +2465,21 @@ function renderAlerts(){
   const isNew=!!x.isNewProduct||/new api product|new product/i.test(String(x.type||""));
   const outOfStock=stock&&isOutOfStockAlert(x);
   const qty=x.value===null||x.value===undefined?"Not tracked":Number(x.value).toLocaleString();
-  const priceUp=Number(x.value)>Number(x.old);
+  const removed=isRemovedAlert(x);
   const linkedProduct=productForAlert(x);
   const section=(x.section||linkedProduct?.type)==="game"?"GAME":(x.section||linkedProduct?.type)==="giftcard"?"GIFT CARD":"PRODUCT";
   const title=esc(fullProductName(x));
   const denom=denomination(x);
-  const details=isNew
+  const details=removed
+   ? `<p>${section==="GAME"?"Game":"Gift card"}: <strong>${esc(mainProductName(x))}</strong></p>
+      <p>Removed denominations: <strong>${esc(denom||x.name)}</strong></p>`
+   : isNew
    ? `<p>Product notification: <strong>New product discovered in G2Bulk</strong></p>
       <p>Supplier price: <strong>${cash(x.value,x.currency)}</strong></p>`
    : stock
     ? `<p>Stock quantity: <strong>${x.old===null||x.old===undefined?"Not tracked":esc(x.old)} → ${esc(qty)}</strong></p>
        <p>Status: <strong>${esc(x.oldStatus||"—")} → ${esc(x.newStatus||(outOfStock?"Out of Stock":"In Stock"))}</strong></p>`
-    : `<p>${esc(x.type||"Price update")}: <strong>${cash(x.old,x.currency)} → ${cash(x.value,x.currency)}</strong></p>
-       <p>Change: <strong>${Number(x.old)?(((Number(x.value)-Number(x.old))/Number(x.old))*100).toFixed(2):"—"}%</strong></p>`;
+    : "";
   return `
    <article class="alert ${x.read?"read":"unread"} ${outOfStock?"stock-out":""} ${isNew?"new-product-alert":""}">
     <div class="row">
@@ -2487,7 +2491,7 @@ function renderAlerts(){
       ? `<span class="new-product-badge">✦ NEW PRODUCT</span>`
       : stock
        ? `<span class="stock-pill ${outOfStock?"out":"in"}">${outOfStock?"● OUT OF STOCK":"● IN STOCK"}</span>`
-       : `<span class="badge ${priceUp?"red":"green"}">${priceUp?"PRICE INCREASE":"PRICE DECREASE / UPDATE"}</span>`}
+       : removed?'<span class="stock-pill out">● NOT AVAILABLE</span>':""}
      ${x.read?'<span class="badge">READ</span>':'<span class="badge orange">NEW</span>'}
      <div class="main-product-name"><small>Product name:</small><strong>${title}</strong></div>
     </div>
@@ -2498,7 +2502,7 @@ function renderAlerts(){
      <button class="danger" onclick="deleteNotification('${safeAid}')">Delete</button>
     </div>
    </article>`;
- }).join(""):`<div class="empty" style="grid-column:1/-1">No ${notificationType==="new"?"new product":notificationType==="stock"?(stockStatusFilter==="out"?"out-of-stock":stockStatusFilter==="in"?"in-stock":"stock"):"price"} notifications${alertFilter==="all"?" yet":" matching this filter"}.</div>`;
+ }).join(""):`<div class="empty" style="grid-column:1/-1">No ${notificationType==="new"?"new product":notificationType==="stock"?(stockStatusFilter==="out"?"out-of-stock":stockStatusFilter==="in"?"in-stock":"stock"):"not-available"} notifications${alertFilter==="all"?" yet":" matching this filter"}.</div>`;
 
  alertsBox.insertAdjacentHTML("beforeend",items.length?loadMoreMarkup("notifications",items.length,shown.length):"");
  syncNotificationMaster();
@@ -2971,6 +2975,7 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
  if(!Number.isFinite(price)||price<0)return "skip";
  const when=now();
  if(found){
+  restoreDenomination(found,stock);
   if(Math.abs(Number(found.supplier)-price)>0.000001){const old=Number(found.supplier)||0,oldSelling=Number(found.selling)||0,newSelling=Math.round(price*1.15*100)/100;changeRecord(found,"Supplier Price",old,price,when,"G2Bulk live catalogue sync");changeRecord(found,"Selling Price",oldSelling,newSelling,when,"Automatic 15% selling markup");found.supplier=price;found.selling=newSelling;found.updated=when;}
   found.type=type;found.name=name;found.parentProductName=parentProductName||found.parentProductName||name;found.denominationName=denominationName||found.denominationName||"";found.category=category||found.category||"Uncategorised";
   const previousStock=found.stock??null,previousStatus=found.status||"Active";
@@ -3015,6 +3020,46 @@ function makeApiProduct({type,apiId,name,category,supplier,stock,faceValue,gameC
  }
  return g2BaselineMode?"baseline":"added";
 }
+// Flags denominations missing from two checks at least 5 minutes apart; one alert per game/gift card.
+const REMOVAL_CONFIRM_MS=5*60*1000;
+function markRemovedDenominations(isMissing){
+ const when=now(),groups=new Map();
+ db.products.forEach(p=>{
+  if(p.apiSource!=="g2bulk"||p.apiRemoved||!isMissing(p))return;
+  if(!p.missingSince){p.missingSince=when;return;}
+  if(Date.parse(when)-Date.parse(p.missingSince)<REMOVAL_CONFIRM_MS)return;
+  const giftGroup=p.type!=="game"&&!p.denominationName&&p.category&&p.category!=="Gift Cards";
+  const parent=giftGroup?p.category:(p.parentProductName||p.name);
+  p.apiRemoved=true;p.statusBeforeRemoval=p.status;p.status="Out of Stock";p.updated=when;delete p.missingSince;
+  const key=p.type+"|"+parent;
+  if(!groups.has(key))groups.set(key,{section:p.type,parent,items:[]});
+  groups.get(key).items.push({id:p.id,name:p.denominationName||p.name});
+ });
+ groups.forEach(g=>db.alerts.unshift({id:uid(),alertId:uid(),productId:g.items[0].id,section:g.section,name:g.parent,
+  parentProductName:g.parent,denominationName:g.items.map(i=>i.name).join(", "),items:g.items,type:"Not Available",
+  date:when,note:"No longer listed in G2Bulk",read:false,isRemoved:true}));
+}
+// A returning denomination leaves its Not Available alert and gets an "Available again" alert.
+function restoreDenomination(p,stock){
+ delete p.missingSince;
+ if(!p.apiRemoved)return;
+ p.status=p.statusBeforeRemoval||"Active";
+ delete p.apiRemoved;delete p.statusBeforeRemoval;
+ db.alerts=db.alerts.filter(a=>{
+  if(!a.isRemoved||!a.items?.some(i=>i.id===p.id))return true;
+  a.items=a.items.filter(i=>i.id!==p.id);
+  a.denominationName=a.items.map(i=>i.name).join(", ");
+  if(a.items.length)a.productId=a.items[0].id;
+  return a.items.length>0;
+ });
+ const qty=stock??p.stock;
+ // Out of stock: wait for the restock alert. Stock going 0 -> above 0 already sends one.
+ if(qty===0||(Number(p.stock)===0&&p.stock!==null&&Number(qty)>0))return;
+ db.alerts.unshift({id:uid(),alertId:uid(),productId:p.id,section:p.type,name:p.name,
+  parentProductName:p.parentProductName||p.name,denominationName:p.denominationName||"",type:"Available Again",
+  old:null,value:qty??null,date:now(),note:"Available again in G2Bulk",read:false,isStockUpdate:true,
+  oldStatus:"Not Available",newStatus:"Active"});
+}
 function setImportStats(gameRows,cardRows,added,updated){
  lastImportStats={games:gameRows,giftcards:cardRows,added,updated};
  $("apiGameCount").textContent=gameRows;$("apiCardCount").textContent=cardRows;$("apiNewCount").textContent=added;$("apiUpdatedCount").textContent=updated;
@@ -3032,6 +3077,11 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
    if(result==="added")added++;else if(result==="updated")updated++;
    if(result!=="skip")cardRows++;
   }
+  // An empty list is treated as an API fault, not as everything being removed.
+  if(products.length){
+   const live=new Set(products.map(item=>"product:"+item.id));
+   markRemovedDenominations(p=>String(p.apiId).startsWith("product:")&&!live.has(String(p.apiId)));
+  }
   log.push("Gift Cards: "+products.length+" API records; "+cardRows+" imported/matched; "+categories.length+" categories.");
  }
  if(mode==="all"||mode==="game"){
@@ -3048,9 +3098,18 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
      if(result==="added")added++;else if(result==="updated")updated++;
      if(result!=="skip")gameRows++;
     }
+    // Compare only when the response really contains a catalogue list.
+    if(catalogues.length||Array.isArray(catData?.catalogues)||Array.isArray(catData?.data?.catalogues)){
+     const prefix="game:"+game.code+":";
+     const live=new Set(catalogues.map(item=>prefix+item.id));
+     markRemovedDenominations(p=>String(p.apiId).startsWith(prefix)&&!live.has(String(p.apiId)));
+    }
     log.push((game.name||game.code)+": "+catalogues.length+" denominations");
    }catch(err){errors.push((game.name||game.code)+" ("+game.code+"): "+err.message)}
   }
+  // Games that are gone from the game list altogether.
+  const codes=new Set(g2GamesCache.map(g=>String(g.code)));
+  markRemovedDenominations(p=>String(p.apiId).startsWith("game:")&&!codes.has(String(p.apiId).split(":")[1]));
   log.unshift("Games: "+g2GamesCache.length+" games checked; "+gameRows+" denominations imported/matched.");
  }
  setImportStats(gameRows,cardRows,added,updated);
