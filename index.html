@@ -1253,6 +1253,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
  <button class="active" type="button" onclick="page('dashboard',this)">⌂ <span>Dashboard</span></button>
  <button type="button" onclick="page('games',this)">🎮 <span>Games</span></button>
  <button type="button" onclick="page('giftcards',this)">🎁 <span>Gift Cards</span></button>
+ <button type="button" onclick="page('steam',this);stInit()">🕹️ <span>Steam Gifts</span></button>
  <button type="button" onclick="page('notifications',this)">🔔 <span>Alerts</span> <span class="nav-count" id="navCount">0</span></button>
  <div class="user-menu-wrap" id="userMenuWrap">
   <button id="accountMenuButton" class="account-menu-button" type="button" onclick="toggleUserMenu(event)" aria-haspopup="true" aria-expanded="false" aria-controls="userMenuPanel" aria-label="Open account menu" title="Open account menu" aria-label="Open account menu">
@@ -1408,6 +1409,54 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
 </section>
 
 <!-- PRICE UPDATE -->
+<!-- STEAM GIFTS -->
+<section class="page" id="steam">
+ <div class="glass">
+  <h2>🕹️ Steam Gifts</h2>
+  <div class="muted">Send a Steam game to any Steam account through a friend invite link.</div>
+  <details class="alert"><summary>How it works</summary><div class="muted">
+   1. Pick a game (popular first) or search by name, appid or store link.<br>
+   2. Choose the edition and region. The region must match the customer's Steam account region.<br>
+   3. Ask the customer for an invite link: Steam → Friends → Add a Friend → Create Invite Link.<br>
+   4. Place the order. The gift is sent once they accept the friend request.<br>
+   PENDING: queued. PROCESSING: in flight or waiting for the customer. COMPLETED: delivered. FAILED: refunded to your balance. A failed gift needs a fresh link.
+  </div></details>
+  <label>G2Bulk API key (needed for orders only; kept until you reload this page)<input type="password" id="stKey" autocomplete="off"></label>
+  <div class="actions"><button type="button" class="primary" id="stTabProducts" onclick="stView('Products')">Products</button><button type="button" id="stTabOrders" onclick="stView('Orders')">Orders</button></div>
+ </div>
+ <div id="stViewProducts">
+ <div class="glass st-block" id="stDetail" hidden>
+  <h2 id="stName"></h2>
+  <div class="two">
+   <label>Edition<select id="stEdition" onchange="stRegionOptions()"></select></label>
+   <label>Customer's Steam region<select id="stRegion" onchange="stPrice()"></select></label>
+  </div>
+  <p>Price (15% markup): <strong class="orange" id="stPriceText"></strong></p>
+  <div class="actions"><button type="button" id="stImport" onclick="stImportProduct()">Import to inventory</button></div>
+  <label>Steam friend invite link<input id="stInvite" placeholder="https://s.team/p/abcd-efgh/XXXXXXXX"></label>
+  <label>Note (optional)<input id="stRemark" maxlength="1000"></label>
+  <label>Webhook URL (optional, your own server)<input id="stCallback" type="url"></label>
+  <button type="button" class="primary" id="stBuy" onclick="stOrder()">Place order</button>
+  <div class="muted" id="stOrderStatus" role="status"></div>
+ </div>
+ <div class="glass st-block">
+  <div class="row"><input id="stSearch" placeholder="Game name, appid or store link" maxlength="100" onkeydown="if(event.key==='Enter')stGames(true)"><button type="button" class="primary" style="flex:0" onclick="stGames(true)">Search</button></div>
+  <div class="muted" id="stStatus" role="status"></div>
+  <div class="st-grid" id="stGamesList"></div>
+  <div class="actions"><button type="button" id="stMore" hidden onclick="stGames(false)">Load more</button></div>
+ </div>
+ </div>
+ <div id="stViewOrders" hidden>
+ <div class="glass st-block">
+  <h2>Steam orders</h2>
+  <div class="row"><input id="stOrderSearch" placeholder="Game, invite link or STM order id"><button type="button" onclick="stOrders(1)">Load orders</button></div>
+  <div class="tablebox"><table><thead><tr><th>Order</th><th>Game</th><th>Region</th><th>Price</th><th>Status</th><th></th></tr></thead><tbody id="stRows"><tr><td colspan="6" class="empty">Enter your API key, then load orders.</td></tr></tbody></table></div>
+  <div class="actions"><button type="button" id="stPrev" hidden onclick="stOrders(stOrderPage-1)">Previous</button><button type="button" id="stNext" hidden onclick="stOrders(stOrderPage+1)">Next</button></div>
+  <div class="row"><label>From<input type="date" id="stFrom"></label><label>To<input type="date" id="stTo"></label><button type="button" onclick="stExport()">Export CSV (max 92 days)</button></div>
+ </div>
+ </div>
+</section>
+
 <section class="page" id="updates">
  <div class="glass">
   <h2>💹 Update Product Prices</h2>
@@ -1872,7 +1921,7 @@ async function submitNewPassword(event){
 
 async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();stopCloudRealtime();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();stopCloudRealtime();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
 function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?"My Account":"Account";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const menuName=$("userMenuName"),menuEmail=$("userMenuEmail"),menuOut=$("menuSignOut");if(menuName)menuName.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Welcome to Gaming Pasal";if(menuEmail)menuEmail.textContent=currentUser?currentUser.email:"Sign in to access your workspace";if(menuOut)menuOut.hidden=!currentUser;const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
-function normalizeDb(data){return {products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts.filter(a=>a&&getNotificationCategory(a)!=="price"):[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
+function normalizeDb(data){return {steamStock:data?.steamStock||{},products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts.filter(a=>a&&getNotificationCategory(a)!=="price"):[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
 function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
 async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){cloudLastUpdatedAt=data.updated_at||null;applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
 async function writeCloudData(){if(!currentUser||!supabaseClient)return;const ownerId=currentUser.id;const stamp=now();const payload={user_id:ownerId,data:db,updated_at:stamp};const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(payload,{onConflict:"user_id"});if(error)throw error;if(currentUser?.id===ownerId){cloudLastUpdatedAt=stamp;try{localStorage.setItem(userStorageKey(ownerId),JSON.stringify(db));}catch(e){console.warn("Local cache skipped",e);}}}
@@ -3624,6 +3673,179 @@ if(typeof originalMobilePage==='function'){
 }
 document.addEventListener('DOMContentLoaded',()=>updateMobileNavActive(document.querySelector('.page.active')?.id||'dashboard'));
 updateMobileNavActive(document.querySelector('.page.active')?.id||'dashboard');
+</script>
+<style>
+.st-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.st-grid button{display:flex;flex-direction:column;gap:7px;text-align:left;padding:8px;font-size:12px}
+.st-grid img{width:100%;aspect-ratio:460/215;object-fit:cover;border-radius:7px}
+.st-block{margin-top:14px}
+.wrap .st-grid button{border-radius:18px!important;justify-content:flex-start;min-width:0;overflow-wrap:anywhere}
+@media(max-width:760px){.nav{grid-template-columns:repeat(3,minmax(0,1fr))}.user-menu-wrap{grid-column:auto}}
+</style>
+<script>
+let stGamePage=1,stGame=null,stEditions=[],stRegions={},stOrderPage=1,stList=[],stPending=null,stReady=false;
+const stMoney=n=>n==null?"Not priced":"$"+Number(n).toFixed(2);
+const stSell=n=>n==null?null:Math.round(Number(n)*1.15*100)/100;
+async function stApi(path,options={},auth=false){
+ const headers={Accept:"application/json",...options.headers};
+ const key=$("stKey").value.trim();
+ if(auth&&!key)throw new Error("Enter your G2Bulk API key first.");
+ if(key&&auth)headers["X-API-Key"]=key;
+ const res=await fetch(G2B+path,{...options,headers,cache:"no-store"});
+ if(options.csv&&res.ok)return res.blob();
+ const data=await res.json().catch(()=>({}));
+ if(!res.ok||data.success===false){const e=new Error(data.message||"HTTP "+res.status);e.status=res.status;e.data=data;throw e}
+ return data;
+}
+function stInit(){
+ if(stReady)return;stReady=true;
+ stGames(true);
+ stApi("/v1/steam/regions").then(d=>{d.regions.forEach(r=>stRegions[r.code]=r.name);if(stGame)stRegionOptions()}).catch(()=>{});
+}
+// In-app alert only when a Steam game changes between in stock and out of stock.
+// The first time a game is seen, its status is just recorded.
+function stTrack(games){
+ db.steamStock=db.steamStock||{};
+ let changed=false,alerted=false;
+ for(const g of games){
+  if(typeof g?.available!=="boolean")continue;
+  const id=String(g.appid),old=db.steamStock[id];
+  if(old&&old.available===g.available)continue;
+  db.steamStock[id]={name:g.name,available:g.available};changed=true;
+  db.products.forEach(p=>{if(String(p.steamAppId)===id){p.stock=g.available?1:0;p.status=g.available?"Active":"Out of Stock"}});
+  if(!old)continue;
+  db.alerts.unshift({id:uid(),alertId:uid(),productId:"steam-"+id,section:"game",name:g.name,parentProductName:g.name,denominationName:"",
+   type:g.available?"Stock Updated":"Out of Stock",old:null,value:null,date:now(),read:false,isStockUpdate:true,
+   note:g.available?"Steam gift back in stock":"Steam gift out of stock",
+   oldStatus:g.available?"Out of Stock":"Active",newStatus:g.available?"Active":"Out of Stock"});
+  alerted=true;toast(g.name+(g.available?" is back in stock":" is out of stock"));
+ }
+ if(changed)save();
+ return alerted;
+}
+// Rechecks recorded games a few at a time, so the request limit is respected.
+function stView(name){
+ for(const v of ["Products","Orders"]){$("stView"+v).hidden=v!==name;$("stTab"+v).classList.toggle("primary",v===name)}
+ if(name==="Orders"&&$("stKey").value.trim())stOrders(1);
+}
+let stCursor=0,stChecking=false;
+async function stCheckStock(){
+ const ids=Object.keys(db.steamStock||{});
+ if(stChecking||document.hidden||!ids.length)return;
+ stChecking=true;
+ try{
+  for(let n=0;n<Math.min(30,ids.length);n++){
+   const id=ids[stCursor++%ids.length];
+   try{const d=await stApi("/v1/steam/games/"+id);stTrack([d.game])}
+   catch(e){if(e.status===429)break}
+  }
+ }finally{stChecking=false}
+}
+setInterval(stCheckStock,5*60*1000);
+setTimeout(stCheckStock,15000);
+async function stGames(reset){
+ const q=$("stSearch").value.trim(),next=reset?1:stGamePage+1;
+ $("stStatus").textContent="Loading games…";
+ try{
+  const d=await stApi("/v1/steam/games?limit=24&page="+next+(q?"&search="+encodeURIComponent(q):""));
+  stGamePage=next;
+  stTrack(d.games);
+  const html=d.games.map(g=>`<button type="button" onclick="stOpen(${Number(g.appid)})"><img loading="lazy" alt="" src="${esc(g.image)}"><strong>${esc(g.name)}</strong><span class="muted">${g.available===false?"Unavailable":g.from_price==null?"Open to check price":"Sell from "+stMoney(stSell(g.from_price))}</span></button>`).join("");
+  if(reset)$("stGamesList").innerHTML=html;else $("stGamesList").insertAdjacentHTML("beforeend",html);
+  $("stMore").hidden=!d.has_more;
+  $("stStatus").textContent=reset&&!d.games.length?"No games found. Try another name or paste the store link.":"";
+ }catch(e){$("stStatus").textContent="Could not load games: "+e.message}
+}
+async function stOpen(appid){
+ $("stStatus").textContent="Loading editions…";
+ try{
+  const d=await stApi("/v1/steam/games/"+appid,{},!!$("stKey").value.trim());
+  stGame=d.game;stEditions=d.editions||[];
+  stTrack([stGame]);
+  $("stName").textContent=stGame.name;
+  $("stEdition").innerHTML=stEditions.map(x=>`<option value="${Number(x.sub_id)}">${esc(x.name)}</option>`).join("");
+  $("stOrderStatus").textContent="";$("stInvite").value="";$("stRemark").value="";
+  stRegionOptions();$("stDetail").hidden=false;$("stStatus").textContent="";
+  $("stDetail").scrollIntoView({block:"start"});
+ }catch(e){$("stStatus").textContent="Could not open the game: "+e.message}
+}
+const stSelected=()=>stEditions.find(x=>String(x.sub_id)===$("stEdition").value);
+function stRegionOptions(){
+ const old=$("stRegion").value,list=stSelected()?.regions||[];
+ $("stRegion").innerHTML='<option value="">Choose region</option>'+list.map(r=>`<option value="${esc(r.region)}">${esc(stRegions[r.region]||r.region)} (${esc(r.region)})</option>`).join("");
+ if(list.some(r=>r.region===old))$("stRegion").value=old;
+ stPrice();
+}
+function stCurrent(){return stSelected()?.regions.find(r=>r.region===$("stRegion").value)}
+function stPrice(){const r=stCurrent();$("stPriceText").textContent=r?`Cost ${stMoney(r.price)} · Sell ${stMoney(stSell(r.price))} · Profit ${stMoney(stSell(r.price)-r.price)}`:stEditions.length?"Choose a region":"No editions available";$("stBuy").disabled=!r;$("stImport").disabled=!r}
+// Saves the chosen edition and region under Games. Importing it again updates the price.
+function stImportProduct(){
+ const r=stCurrent(),ed=stSelected();if(!r||!ed)return;
+ const steamKey=[stGame.appid,ed.sub_id,r.region].join(":"),stock=stGame.available===false?0:1;
+ const data={type:"game",name:`${stGame.name} - ${ed.name} (${r.region})`,parentProductName:stGame.name,denominationName:`${ed.name} (${r.region})`,variant:`${ed.name} (${r.region})`,
+  category:"Steam Gifts",supplier:Number(r.price),selling:stSell(r.price),currency:"USD",stock,status:stock?"Active":"Out of Stock",imageUrl:stGame.image,apiSource:"steam",steamAppId:stGame.appid,steamKey,updated:now()};
+ const found=db.products.find(p=>p.steamKey===steamKey);
+ if(found)Object.assign(found,data);else db.products.push({id:uid(),created:now(),...data});
+ save();toast(found?"Inventory price updated":"Imported to Games");
+}
+async function stOrder(){
+ const r=stCurrent(),invite=$("stInvite").value.trim(),out=$("stOrderStatus");
+ if(!r)return;
+ if(!$("stKey").value.trim())return out.textContent="Enter your G2Bulk API key at the top of this page.";
+ if(!/^https:\/\/s\.team\/p\/[\w-]+\/\w+\/?$/i.test(invite))return out.textContent="Paste a full invite link like https://s.team/p/abcd-efgh/XXXXXXXX";
+ const body={appid:stGame.appid,sub_id:Number($("stEdition").value),region:r.region,invite_url:invite,max_price:Number((r.price*1.02).toFixed(3))};
+ if($("stRemark").value.trim())body.remark=$("stRemark").value.trim();
+ if($("stCallback").value.trim())body.callback_url=$("stCallback").value.trim();
+ if(!confirm(`Send ${stGame.name} (${r.region}) for about ${stMoney(r.price)}? This charges your G2Bulk balance.`))return;
+ $("stBuy").disabled=true;out.textContent="Placing order…";
+ try{await stSend(body,out)}
+ finally{$("stBuy").disabled=false}
+}
+async function stSend(body,out){
+ const json=JSON.stringify(body);
+ // Same order retried = same key, so a lost reply cannot charge twice.
+ if(stPending?.json!==json)stPending={json,id:crypto.randomUUID()};
+ try{
+  const d=await stApi("/v1/steam/orders",{method:"POST",headers:{"Content-Type":"application/json","X-Idempotency-Key":stPending.id},body:json},true);
+  stPending=null;$("stInvite").value="";
+  out.textContent=`Order ${d.order.uid} placed (${d.order.status}). Ask the customer to accept the friend request.`;
+  stOrders(1);
+ }catch(e){
+  if(e.status===409&&e.data.code==="price_changed"){
+   if(confirm(`The price is now ${stMoney(e.data.price)}. Order at this price?`))return stSend({...body,max_price:e.data.price},out);
+   out.textContent="Order not placed because the price changed.";
+  }else out.textContent=e.status?"Order not placed: "+e.message:"No reply from G2Bulk. Load your orders to check before trying again.";
+ }
+}
+function stDrawOrders(){
+ $("stRows").innerHTML=stList.map((o,i)=>`<tr><td>${esc(o.uid)}<div class="muted">${esc(new Date(o.created_at).toLocaleString())}</div></td><td>${esc(o.game_name)}<div class="muted">${esc(o.edition_name)}</div></td><td>${esc(o.region)}</td><td>${stMoney(o.price)}<div class="muted">Sell ${stMoney(stSell(o.price))}</div></td><td><span class="badge ${o.status==="COMPLETED"?"green":o.status==="FAILED"?"red":"orange"}">${esc(o.status)}</span><div class="muted">${esc(o.failure_reason||"")}</div></td><td><button type="button" onclick="stCheck(${i})">Check status</button></td></tr>`).join("")||'<tr><td colspan="6" class="empty">No Steam orders found.</td></tr>';
+}
+async function stOrders(n){
+ try{
+  const q=$("stOrderSearch").value.trim();
+  const d=await stApi("/v1/steam/orders?limit=20&page="+n+(q?"&search="+encodeURIComponent(q):""),{},true);
+  stOrderPage=n;stList=d.orders;stDrawOrders();
+  $("stPrev").hidden=n<=1;$("stNext").hidden=n>=(d.pagination?.total_pages||1);
+ }catch(e){toast("Orders: "+e.message)}
+}
+async function stCheck(i,quiet){
+ const uid=stList[i]?.uid;
+ try{const d=await stApi("/v1/steam/orders/"+encodeURIComponent(uid),{},true);if(stList[i]?.uid===uid){stList[i]=d.order;stDrawOrders()}}
+ catch(e){if(!quiet)toast(e.message)}
+}
+// Poll unfinished orders while this tab is open.
+setInterval(()=>{
+ if(document.hidden||!$("steam").classList.contains("active")||!$("stKey").value.trim())return;
+ stList.forEach((o,i)=>{if(o.status==="PENDING"||o.status==="PROCESSING")stCheck(i,true)});
+},20000);
+async function stExport(){
+ const from=$("stFrom").value,to=$("stTo").value;
+ if(!from||!to)return toast("Choose both dates.");
+ try{
+  const blob=await stApi(`/v1/steam/orders/export.csv?from=${from}&to=${to}&tz=Asia%2FKathmandu`,{csv:true},true);
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`steam-orders-${from}-to-${to}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+ }catch(e){toast("Export: "+e.message)}
+}
 </script>
 </body>
 
