@@ -1253,6 +1253,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
  <button class="active" type="button" onclick="page('dashboard',this)">⌂ <span>Dashboard</span></button>
  <button type="button" onclick="page('games',this)">🎮 <span>Games</span></button>
  <button type="button" onclick="page('giftcards',this)">🎁 <span>Gift Cards</span></button>
+ <button type="button" onclick="page('suppliers',this)">🏪 <span>Suppliers</span></button>
  <button type="button" onclick="page('steam',this);stInit()">🕹️ <span>Steam Gifts</span></button>
  <button type="button" onclick="page('notifications',this)">🔔 <span>Alerts</span> <span class="nav-count" id="navCount">0</span></button>
  <div class="user-menu-wrap" id="userMenuWrap">
@@ -1457,7 +1458,58 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
  </div>
 </section>
 
+<section class="page" id="suppliers">
+ <div class="glass" id="ckCard">
+  <h2>🏪 Suppliers · Daily Check List</h2>
+  <div id="ckBanner" role="status" style="display:none;padding:10px;border:1px solid #f59e0b;border-radius:10px;margin-bottom:10px"></div>
+  <div class="actions">
+   <button type="button" id="ckTab_game" onclick="ckTab('game')">🎮 Games</button>
+   <button type="button" id="ckTab_giftcard" onclick="ckTab('giftcard')">🎁 Gift Cards</button>
+  </div>
+  <h3>Suppliers</h3>
+  <div class="actions" id="ckSuppliers" style="flex-wrap:wrap"></div>
+  <h3>Summary (tap to filter)</h3>
+  <div id="ckSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px"></div>
+  <label>Search name<input id="ckSearch" placeholder="Search..." oninput="ckReset()"></label>
+  <div class="actions" style="flex-wrap:wrap">
+   <button type="button" onclick="ckCheckShown()">✔ Mark all shown checked</button>
+   <button type="button" onclick="ckUndo()">↩ Undo</button>
+   <button type="button" onclick="ckExport()">⬇ Export CSV</button>
+   <button type="button" onclick="openProduct(ckType)">+ Add product</button>
+  </div>
+  <div class="actions" style="flex-wrap:wrap;align-items:center">
+   <button type="button" onclick="ckSelectAll()">Select all matching</button>
+   <button type="button" onclick="ckClearSel()">Clear</button>
+   <span class="muted" id="ckSelCount">0 selected</span>
+   <label>Move to supplier<select id="ckMoveTo"></select></label>
+   <button type="button" class="primary" onclick="ckMove()">Move selected</button>
+  </div>
+  <style>
+  /* 5 names per line on wide screens */
+  #ckRows{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+  #ckRows>*{min-width:0;margin:0!important;overflow-wrap:anywhere}
+  #ckRows>.empty{grid-column:1/-1}
+  #ckRows .ck-group{cursor:pointer;color:inherit;font:inherit;padding:12px 8px}
+  #ckPopup{width:min(460px,94vw);max-height:88vh;box-sizing:border-box;overflow:auto;padding:16px;border-radius:16px;border:1px solid rgba(128,128,128,.4);background:#111a2e;color:#fff}
+  #ckPopup::backdrop{background:rgba(0,0,0,.65)}
+  #ckPopBody label{display:block;margin:10px 0}
+  #ckPopBody label.ck-tick{display:flex;align-items:center;gap:8px}
+  #ckPopBody input:not([type=checkbox]),#ckPopBody select{width:100%;box-sizing:border-box}
+  #ckPopup input[type=checkbox]{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;flex:none}
+  @media(max-width:900px){#ckRows{grid-template-columns:repeat(3,minmax(0,1fr))}}
+  @media(max-width:600px){#ckRows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  </style>
+  <div id="ckRows"></div>
+  <dialog id="ckPopup" aria-labelledby="ckPopTitle">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h3 id="ckPopTitle"></h3><button type="button" data-act="close">✕ Close</button></div>
+   <div id="ckPopBody"></div>
+  </dialog>
+  <button type="button" id="ckMore" onclick="ckLimit+=20;renderChecks()">Show more</button>
+ </div>
+</section>
+
 <section class="page" id="updates">
+
  <div class="glass">
   <h2>💹 Update Product Prices</h2>
   <p class="muted">Choose Games or Gift Cards, select a product and confirm the new price.</p>
@@ -1941,7 +1993,7 @@ async function submitNewPassword(event){
 
 async function signOutUser(){if(!supabaseClient)return;try{await flushCloudSave();stopCloudRealtime();const {error}=await supabaseClient.auth.signOut();if(error)throw error;currentUser=null;authReady=false;stopUserTimers();stopCloudRealtime();db={products:[],history:[],alerts:[],automation:{lastCheckAt:null,nextCheckAt:null,lastImportAt:null,nextImportAt:null}};renderAll();updateAccountButton();$("authForm").style.display="block";$("authTabs").style.display="grid";$("authGate").style.display="grid";document.body.classList.add("auth-locked");setAuthMode("login");setAuthMessage("You have signed out.");}catch(e){toast("Sign out failed: "+e.message);}}
 function updateAccountButton(){const label=$("accountMenuLabel");if(label)label.textContent=currentUser?"My Account":"Account";const b=$("accountMenuButton");if(b)b.title=currentUser?"Account · "+currentUser.email:"Sign in / Create account";const menuName=$("userMenuName"),menuEmail=$("userMenuEmail"),menuOut=$("menuSignOut");if(menuName)menuName.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Welcome to Gaming Pasal";if(menuEmail)menuEmail.textContent=currentUser?currentUser.email:"Sign in to access your workspace";if(menuOut)menuOut.hidden=!currentUser;const status=$("cloudStatusBadge");if(status){status.textContent=currentUser?"● Cloud workspace connected":"● Sign in to connect";status.classList.toggle("green",!!currentUser);}const welcome=$("dashboardWelcomeName");if(welcome)welcome.textContent=currentUser?(currentUser.email||"Gaming Pasal").split("@")[0]:"Gaming Pasal";}
-function normalizeDb(data){return {steamStock:data?.steamStock||{},products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts.filter(a=>a&&getNotificationCategory(a)!=="price"):[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
+function normalizeDb(data){return {suppliers:data?.suppliers||[],checks:data?.checks||{},steamStock:data?.steamStock||{},products:Array.isArray(data?.products)?data.products:[],history:Array.isArray(data?.history)?data.history:[],alerts:Array.isArray(data?.alerts)?data.alerts.filter(a=>a&&getNotificationCategory(a)!=="price"):[],automation:{lastCheckAt:data?.automation?.lastCheckAt||null,nextCheckAt:data?.automation?.nextCheckAt||null,lastImportAt:data?.automation?.lastImportAt||null,nextImportAt:data?.automation?.nextImportAt||null}};}
 function applyDb(data){db=normalizeDb(data);db.products=db.products.filter(Boolean).map(p=>({...p,id:p.id||uid(),type:p.type==="giftcard"?"giftcard":"game",name:String(p.name??"Unnamed product"),category:String(p.category??"Uncategorised"),supplier:Number(p.supplier)||0,selling:Number(p.selling)||0,currency:p.currency||"USD",status:Number(p.stock)===0?"Out of Stock":(p.status||"Active"),stock:p.stock===undefined?null:p.stock,created:p.created||now(),updated:p.updated||now()}));db.history=db.history.filter(Boolean);db.alerts=db.alerts.filter(Boolean).map(a=>({...a,read:!!a.read}));}
 async function loadUserData(user){const localKey=userStorageKey(user.id);let localData=null;try{localData=JSON.parse(localStorage.getItem(localKey)||"null");}catch(_){}const {data,error}=await supabaseClient.from(CLOUD_TABLE).select("data,updated_at").eq("user_id",user.id).maybeSingle();if(error)throw error;if(data?.data){cloudLastUpdatedAt=data.updated_at||null;applyDb(data.data);try{localStorage.setItem(localKey,JSON.stringify(db));}catch(_){}return "cloud";}if(localData){applyDb(localData);await writeCloudData();return "local";}let legacy=null;try{if(localStorage.getItem(KEY)&&!localStorage.getItem(KEY+"_legacy_claimed")){legacy=JSON.parse(localStorage.getItem(KEY));}}catch(_){}if(legacy){applyDb(legacy);db.alerts=db.alerts.filter(a=>!a.isNewProduct&&!String(a.type||"").toLowerCase().includes("new product"));db.products.forEach(p=>{p.isNewProduct=false;p.newUntil=null;});localStorage.setItem(KEY+"_legacy_claimed",user.id);await writeCloudData();return "migrated";}applyDb({products:[],history:[],alerts:[]});await writeCloudData();return "empty";}
 async function writeCloudData(){if(!currentUser||!supabaseClient)return;const ownerId=currentUser.id;const stamp=now();const payload={user_id:ownerId,data:db,updated_at:stamp};const {error}=await supabaseClient.from(CLOUD_TABLE).upsert(payload,{onConflict:"user_id"});if(error)throw error;if(currentUser?.id===ownerId){cloudLastUpdatedAt=stamp;try{localStorage.setItem(userStorageKey(ownerId),JSON.stringify(db));}catch(e){console.warn("Local cache skipped",e);}}}
@@ -3563,7 +3615,143 @@ $("newSupplier")?.addEventListener("input",e=>{$("newSelling").value=(Math.round
 ["cardSearch","cardCategory","cardStatus","cardSort"].forEach(id=>$(id)?.addEventListener(id.endsWith("Search")?"input":"change",()=>resetListPage("giftcard")));
 $("historySearch")?.addEventListener("input",()=>resetListPage("history"));$("notificationSearch")?.addEventListener("input",()=>resetListPage("notifications"));
 // Render
+// Daily check list (Updates page). Saved in db.checks, keyed by product id.
+const CK_BASE=["G2Bulk","Razer Gold","SEAGM","My own"],CK_DAY=v=>new Date(v).toDateString();
+let ckType="game",ckSup="All",ckFilter="Total products",ckLimit=20,ckUndoData=null,ckOpen=null,ckIds=[],ckShown=[],ckSel=new Set();
+const ckGet=p=>(db.checks||{})[p.id]||{};
+const ckSupplier=p=>ckGet(p).supplier||(p.apiSource==="g2bulk"?"G2Bulk":"My own");
+const ckGroup=p=>{const full=String(p.parentProductName||p.name);return full.replace(/\s+[-–|]\s+(?=[^-–|]*\d)[^-–|]*$/,"").replace(/\s*\(?(?:(?:[$₹€£]|USD|NPR|INR)\s?\d[\d.,]*|\d[\d.,]*\s?(?:USD|NPR|INR|EUR|GBP|UC|Diamonds?|Coins?|Gems?|Points?))\)?$/i,"").trim()||full;};
+const ckSuppliers=()=>[...CK_BASE,...(db.suppliers||[])];
+function ckPersist(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){console.warn(e);}queueCloudSave();}
+function ckChange(ids,patch){
+ db.checks=db.checks||{};
+ ckUndoData=ids.map(id=>[id,db.checks[id]]);
+ ids.forEach(id=>{const old=db.checks[id]||{};db.checks[id]={...old,...patch};if(patch.at)db.checks[id].log=[patch.at,...(old.log||[])].slice(0,10);});
+ ckPersist();renderChecks();
+}
+function ckUndo(){
+ if(!ckUndoData)return toast("Nothing to undo");
+ ckUndoData.forEach(([id,v])=>{if(v)db.checks[id]=v;else delete db.checks[id];});
+ ckUndoData=null;ckPersist();renderChecks();
+}
+function ckNote(id,value){db.checks=db.checks||{};db.checks[id]={...db.checks[id],note:value};ckPersist();}
+function ckReset(){ckSel.clear();ckLimit=20;renderChecks();}
+function ckTab(type){ckType=type;ckReset();}
+function ckAddSupplier(){
+ const name=(prompt("New supplier name")||"").trim();if(!name)return;
+ if(["all",...ckSuppliers().map(x=>x.toLowerCase())].includes(name.toLowerCase()))return toast("Supplier already exists");
+ db.suppliers=[...(db.suppliers||[]),name];ckSup=name;ckPersist();ckReset();
+}
+function ckRemoveSupplier(){
+ if(!(db.suppliers||[]).includes(ckSup)||!confirm("Remove supplier "+ckSup+"? Its products move back to their default supplier."))return;
+ Object.values(db.checks||{}).forEach(c=>{if(c.supplier===ckSup)delete c.supplier;});
+ db.suppliers=db.suppliers.filter(x=>x!==ckSup);ckSup="All";ckUndoData=null;ckPersist();ckReset();
+}
+const ckGone=p=>!!(p.apiRemoved||ckGet(p).unavailable);
+const ckTests={
+ "Total products":()=>true,
+ "Checked today":p=>!!ckGet(p).at&&CK_DAY(ckGet(p).at)===CK_DAY(Date.now()),
+ "Due":p=>!!ckGet(p).at&&CK_DAY(ckGet(p).at)!==CK_DAY(Date.now()),
+ "Not checked":p=>!ckGet(p).at,
+ "Pending issues":p=>!!ckGet(p).issue,
+ "Not Available":ckGone,
+ "High priority":p=>!!ckGet(p).priority,
+ "Duplicate rows":null
+};
+function ckData(){
+ const all=db.products.filter(p=>p.type===ckType&&(ckSup==="All"||ckSupplier(p)===ckSup));
+ const key=p=>[p.name,p.category,ckSupplier(p)].join("|").trim().toLowerCase();
+ const seen={};all.forEach(p=>seen[key(p)]=(seen[key(p)]||0)+1);
+ const dup=p=>seen[key(p)]>1;
+ const extra=Object.values(seen).reduce((t,n)=>t+n-1,0);
+ const q=($("ckSearch")?.value||"").trim().toLowerCase();
+ const rank=p=>ckGet(p).priority?0:!ckGet(p).at?1:ckTests.Due(p)?2:3;
+ const list=all.filter(ckTests[ckFilter]||dup).filter(p=>(p.name+" "+ckGroup(p)).toLowerCase().includes(q))
+  .sort((a,b)=>rank(a)-rank(b)||String(ckGet(a).at||"").localeCompare(String(ckGet(b).at||""))||a.name.localeCompare(b.name));
+ return {all,list,dup,extra};
+}
+function renderChecks(){
+ const box=$("ckRows");if(!box)return;
+ if(ckSup!=="All"&&!ckSuppliers().includes(ckSup))ckSup="All";
+ const {all,list,dup,extra}=ckData();
+ ["game","giftcard"].forEach(t=>$("ckTab_"+t).classList.toggle("primary",t===ckType));
+ $("ckSuppliers").innerHTML=["All",...ckSuppliers()].map(s=>`<button type="button" data-sup="${esc(s)}" class="${s===ckSup?"primary":""}">${esc(s)}</button>`).join("")+'<button type="button" data-act="addsup">+ Add supplier</button>'+((db.suppliers||[]).includes(ckSup)?'<button type="button" class="danger" data-act="delsup">Remove this supplier</button>':"");
+ $("ckSummary").innerHTML=Object.entries(ckTests).map(([name,fn])=>`<button type="button" class="stat${name===ckFilter?" primary":""}" data-filter="${name}"><strong>${fn?all.filter(fn).length:extra}</strong><small>${name}</small></button>`).join("");
+ const groups=new Map();list.forEach(p=>{const g=ckGroup(p);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(p);});
+ ckShown=[...groups].slice(0,ckLimit);
+ box.innerHTML=ckShown.map(([g])=>`<button type="button" class="stat ck-group" data-open="${esc(g)}"><b>${esc(g)}</b></button>`).join("")||'<div class="empty">No products match.</div>';
+ if($("ckPopup").open)ckPopup();
+ $("ckMore").style.display=groups.size>ckLimit?"":"none";
+ const pick=$("ckMoveTo"),old=pick.value;
+ pick.innerHTML=ckSuppliers().map(s=>`<option>${esc(s)}</option>`).join("");
+ if(ckSuppliers().includes(old))pick.value=old;
+ ckCount();ckRemind();
+}
+// Popup: one set of fields for the whole group.
+function ckPopup(){
+ const items=db.products.filter(p=>ckIds.includes(p.id));
+ $("ckPopTitle").textContent=ckOpen;
+ if(!items.length){$("ckPopBody").innerHTML='<div class="empty">No products in this group.</div>';return;}
+ const suppliers=[...new Set(items.map(ckSupplier))],mixed=suppliers.length>1;
+ const notes=[...new Set(items.map(p=>ckGet(p).note).filter(Boolean))].join(" | ");
+ const tick=(key,label,test,off)=>{const n=items.filter(test).length;return `<label class="ck-tick"><input type="checkbox" data-key="${key}" ${n===items.length?"checked":""} ${off?"disabled":""}>${label}${n&&n<items.length?" (some)":""}</label>`;};
+ $("ckPopBody").innerHTML=`<label>Supplier<select data-key="supplier">${mixed?'<option value="" selected disabled>Mixed</option>':""}${ckSuppliers().map(s=>`<option${!mixed&&s===suppliers[0]?" selected":""}>${esc(s)}</option>`).join("")}</select></label>
+  ${tick("issue","Pending issue",p=>ckGet(p).issue)}${tick("unavailable","Not Available",ckGone,items.every(p=>p.apiRemoved))}${tick("priority","High priority",p=>ckGet(p).priority)}
+  <label>Notes<input data-key="note" value="${esc(notes)}"></label>
+  <button type="button" class="primary" data-act="check">✔ Mark checked</button>`;
+}
+function ckCount(){$("ckSelCount").textContent=ckSel.size+" selected";}
+function ckSelectAll(){ckData().list.forEach(p=>ckSel.add(p.id));renderChecks();}
+function ckClearSel(){ckSel.clear();renderChecks();}
+function ckMove(){
+ const supplier=$("ckMoveTo").value,ids=db.products.filter(p=>ckSel.has(p.id)).map(p=>p.id);
+ if(!ids.length)return toast("Select products first");
+ if(!confirm("Move "+ids.length+" products to "+supplier+"?"))return;
+ ckSel.clear();ckChange(ids,{supplier});
+}
+// Due reminder: high priority products not checked today. Alerts once a day while the app is open.
+function ckRemind(){
+ const due=db.products.filter(p=>ckGet(p).priority&&!ckTests["Checked today"](p));
+ const banner=$("ckBanner");
+ banner.style.display=due.length?"":"none";
+ banner.textContent=due.length?"⏰ "+due.length+" high priority product(s) not checked today":"";
+ if(!due.length)return;
+ const key=KEY+"-reminded",today=CK_DAY(Date.now());
+ try{if(localStorage.getItem(key)===today)return;localStorage.setItem(key,today);}catch(e){return;}
+ toast(banner.textContent);
+}
+setInterval(()=>{if(db.products.length)ckRemind();},15*60*1000);
+function ckExport(){
+ const cell=v=>{let t=String(v??"");if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+ const rows=[["Section","Group","Name","Supplier","Check time","Pending issue","Not Available","High priority","Notes"],
+  ...ckData().list.map(p=>{const c=ckGet(p);return [ckType==="game"?"Games":"Gift Cards",ckGroup(p),p.name,ckSupplier(p),c.at?new Date(c.at).toLocaleString():"",c.issue?"Yes":"",ckGone(p)?"Yes":"",c.priority?"Yes":"",c.note||""];})];
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv"}));
+ a.download="check-list.csv";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+function ckInit(){
+ const root=$("ckCard");if(!root)return;
+ root.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.open!==undefined){ckOpen=d.open;ckIds=ckData().all.filter(p=>ckGroup(p)===ckOpen).map(p=>p.id);$("ckPopup").showModal();renderChecks();}
+  else if(d.act==="close")$("ckPopup").close();
+  else if(d.sup!==undefined){ckSup=d.sup;ckReset();}
+  else if(d.filter){ckFilter=d.filter;ckReset();}
+  else if(d.act==="addsup")ckAddSupplier();
+  else if(d.act==="delsup")ckRemoveSupplier();
+  else if(d.act==="check")ckChange(ckIds,{at:now()});
+ });
+ root.addEventListener("change",e=>{const k=e.target.dataset.key;if(k&&k!=="note")ckChange(ckIds,{[k]:e.target.type==="checkbox"?e.target.checked:e.target.value});});
+ root.addEventListener("input",e=>{if(e.target.dataset.key==="note")ckIds.forEach(id=>ckNote(id,e.target.value));});
+}
+ckInit();
+function ckCheckShown(){
+ const ids=ckShown.flatMap(([,items])=>items.map(p=>p.id));
+ if(ids.length&&confirm("Mark "+ids.length+" shown products as checked?"))ckChange(ids,{at:now()});
+}
+
 function renderAll(){
+ renderChecks();
  // Update small counters in one pass; render only the currently visible page.
  let games=0,cards=0,unread=0;
  for(const p of db.products){if(p.type==="game")games++;else if(p.type==="giftcard")cards++;}
@@ -3654,6 +3842,7 @@ document.addEventListener("keydown",function(event){
     <button type="button" onclick="closeMobileMore()" aria-label="Close more menu" style="padding:7px 10px">✕</button>
   </div>
   <div class="mobile-more-grid">
+    <button type="button" onclick="mobileNavigate('suppliers')"><span class="mobile-more-icon">🏪</span><span>Suppliers</span></button>
     <button type="button" onclick="mobileNavigate('updates')"><span class="mobile-more-icon">💹</span><span>Price Manager</span></button>
     <button type="button" onclick="mobileNavigate('history')"><span class="mobile-more-icon">🕘</span><span>Price Activity</span></button>
     <button type="button" onclick="mobileNavigate('apiimport')"><span class="mobile-more-icon">🔄</span><span>Supplier Sync</span></button>
