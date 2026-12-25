@@ -1693,6 +1693,26 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
   <div class="actions"><button onclick="copyCalculatorValue('original')">Copy Supplier Price</button><button class="primary" onclick="copyCalculatorValue('plus15')">Copy Selling Price</button><button onclick="copyCalculatorAll()">Copy All Prices</button></div>
   <p class="muted" id="calculatorStatus" aria-live="polite">Prices calculate automatically as you type.</p>
  </div>
+ <div class="glass" style="margin-top:16px">
+  <h2>🪙 Points Calculator</h2>
+  <p class="muted">1 Point = 1 NPR = 0.6324 INR = $0.0054. Enter an amount in any unit to convert it.</p>
+  <div class="two">
+   <label>Amount
+    <input id="pointsAmount" type="number" min="0" step="any" placeholder="Enter amount">
+   </label>
+   <label>Convert from
+    <select id="pointsUnit"><option value="points">Points</option><option value="npr">NPR</option><option value="inr">INR</option><option value="usd">USD</option></select>
+   </label>
+  </div>
+  <div class="grid" style="margin-top:10px">
+   <div class="stat"><small>Points</small><strong id="pointsOut_points">0</strong></div>
+   <div class="stat"><small>Nepali Rupee (NPR)</small><strong id="pointsOut_npr">NPR 0.00</strong></div>
+   <div class="stat"><small>Indian Rupee (INR)</small><strong id="pointsOut_inr">INR 0.00</strong></div>
+   <div class="stat"><small>US Dollar (USD)</small><strong class="green" id="pointsOut_usd">$0.00</strong></div>
+  </div>
+  <div class="actions"><button type="button" class="primary" onclick="copyPointsResult()">Copy All Values</button></div>
+  <p class="muted" id="pointsStatus" aria-live="polite">Values convert automatically as you type.</p>
+ </div>
  </section>
 
 
@@ -3513,6 +3533,28 @@ function extractCalculatorPrice(text){const m=String(text).replace(/[，٬]/g,",
 async function pasteCalculatorPrice(){try{if(!navigator.clipboard?.readText)throw Error("Clipboard unavailable");const value=await navigator.clipboard.readText(),n=extractCalculatorPrice(value);if(n===null){$("calculatorStatus").textContent="No valid price found in clipboard.";return;}$("calcSupplierPrice").value=n;calculateSettingsPrice();$("calculatorStatus").textContent="Supplier price pasted.";}catch(e){$("calculatorStatus").textContent="Clipboard access blocked. Click the field and press Ctrl+V.";}}
 $("calcSupplierPrice")?.addEventListener("input",calculateSettingsPrice);
 $("calcCurrency")?.addEventListener("change",calculateSettingsPrice);
+// Points calculator: value of 1 Point in each unit.
+const POINT_RATES={points:1,npr:1,inr:0.6324,usd:0.0054};
+function pointsValues(){
+ const raw=$("pointsAmount").value.trim(),n=Number(raw);
+ if(raw===""||!Number.isFinite(n)||n<0)return null;
+ const points=Math.ceil(Number((n/POINT_RATES[$("pointsUnit").value]).toFixed(6)));
+ const f=(v,max)=>v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:max});
+ return {points:points.toLocaleString("en-US"),npr:"NPR "+f(points,2),inr:"INR "+f(points*POINT_RATES.inr,4),usd:"$"+f(points*POINT_RATES.usd,4)};
+}
+function calculatePoints(){
+ const v=pointsValues()||{points:"0",npr:"NPR 0.00",inr:"INR 0.00",usd:"$0.00"};
+ Object.keys(v).forEach(k=>{$("pointsOut_"+k).textContent=v[k];});
+}
+async function copyPointsResult(){
+ const v=pointsValues();if(!v)return toast("Enter an amount first");
+ try{await navigator.clipboard.writeText(["Points: "+v.points,v.npr,v.inr,v.usd].join("\n"));$("pointsStatus").textContent="Values copied.";}
+ catch(e){$("pointsStatus").textContent="Clipboard blocked. Select the values and copy manually.";}
+}
+$("pointsAmount")?.addEventListener("input",calculatePoints);
+$("pointsUnit")?.addEventListener("change",calculatePoints);
+window.copyPointsResult=copyPointsResult;
+
 // Keep suggested selling price visible while editing supplier prices.
 $("pSupplier")?.addEventListener("input",e=>{$("pSelling").value=(Math.round((Number(e.target.value)||0)*1.15*100)/100).toFixed(2);});
 $("newSupplier")?.addEventListener("input",e=>{$("newSelling").value=(Math.round((Number(e.target.value)||0)*1.15*100)/100).toFixed(2);});
