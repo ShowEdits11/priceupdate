@@ -4052,6 +4052,36 @@ html body:not(#_) :is(.page h2){padding-left:11px;border-left:5px solid #ff4500}
 .ap-num:hover,.ap-num:active{background:#161b26}
 @media(max-width:600px){.ap-card strong{font-size:12px}.ap-card b{font-size:11px}}
 </style>
+<style id="gp-theme">
+.ap-head{z-index:5}
+.ap-variant button{position:static!important}
+html body:not(#_) .welcome-banner :is(.welcome-eyebrow,#dashboardWelcomeName){color:#ff4500!important;-webkit-text-fill-color:#ff4500!important}
+html body:not(#_):not(#__) button#themeBtn{position:fixed;left:12px;bottom:20px;z-index:8500;width:46px;height:46px;min-height:46px!important;padding:0!important;border-radius:50%!important;border:2px solid #ff4500!important;font-size:20px;cursor:pointer}
+@media(max-width:760px){html body:not(#_):not(#__) button#themeBtn{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
+html[data-theme=dark]{color-scheme:dark;--muted:#aab2c5!important;--text:#eef0f6;--border:#333a4a}
+html[data-theme=dark] body:not(#_){background:#0f1218!important;color:#eef0f6!important}
+html[data-theme=dark] body:not(#_):not(#__) :is(.nav,.stat,.glass,.welcome-banner,.alert,.latest-price-card,.product-card,.new-product-item,.modalbox,.auth-card,.user-menu-panel,.tablebox,.api-step,.api-new-banner,.auto-check-status,.notice-tabs,.notification-confirm-dialog,.mobile-bottom-nav,.mobile-more-panel,.custom-category-picker,.category-picker-options,.notification-category,.notification-manage,.ap-card,#apDialog,.ap-variant){background:#191e28!important;border-color:#333a4a!important;color:#eef0f6!important}
+html[data-theme=dark] body:not(#_):not(#__) :is(h1,h2,h3,h4,p,label,small,strong,b,span,td,th,li,summary,div){color:#eef0f6!important;-webkit-text-fill-color:currentColor}
+html[data-theme=dark] body:not(#_):not(#__) :is(.muted,small,.ap-card span){color:#aab2c5!important}
+html[data-theme=dark] body:not(#_):not(#__) :is(input:not([type=checkbox]):not([type=radio]),select,textarea,option,pre,.tablebox th,.ap-prices>div,.ap-card b){background:#232a37!important;border-color:#3b4356!important;color:#eef0f6!important}
+html[data-theme=dark] body:not(#_):not(#__) button:not(.primary):not(.active):not(.selected):not(.password-visibility-toggle){background:#232a37!important;border-color:#3b4356!important;color:#eef0f6!important}
+html[data-theme=dark] body:not(#_):not(#__) :is(button.primary,button.active,button.selected,.ap-num),
+html[data-theme=dark] body:not(#_):not(#__) :is(button.primary,button.active,.ap-head) *{color:#fff!important}
+html[data-theme=dark] body:not(#_):not(#__) :is(.ap-head,.ap-num){background:#ff4500!important}
+html[data-theme=dark] body:not(#_):not(#__):not(#___) :is(.welcome-eyebrow,#dashboardWelcomeName,.orange){color:#ff4500!important}
+</style>
+<style>html[data-theme=dark] body:not(#_):not(#__):not(#___) :is(.logo,.auth-brand) span{color:#ff4500!important}</style>
+<button type="button" id="themeBtn" onclick="gpTheme(document.documentElement.dataset.theme==='dark'?'light':'dark')">🌙</button>
+<script>
+function gpTheme(t){
+ document.documentElement.dataset.theme=t;
+ const b=document.getElementById("themeBtn"),next=t==="dark"?"light":"dark";
+ b.textContent=t==="dark"?"☀️":"🌙";b.title="Switch to "+next+" mode";b.setAttribute("aria-label",b.title);
+ try{localStorage.setItem("gp_theme",t)}catch(_){}
+}
+let gpSaved;try{gpSaved=localStorage.getItem("gp_theme")}catch(_){}
+gpTheme(gpSaved||"light");
+</script>
 </body>
 
 </html>
