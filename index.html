@@ -1490,6 +1490,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
   #ckRows>*{min-width:0;margin:0!important;overflow-wrap:anywhere}
   #ckRows>.empty{grid-column:1/-1}
   #ckRows .ck-group{cursor:pointer;color:inherit;font:inherit;padding:12px 8px}
+  #ckRows .ck-issue{--ck:#f59e0b}
+  #ckRows .ck-gone{--ck:#ef4444}
+  #ckRows .ck-high{--ck:#a855f7}
+  #ckRows .ck-todo{--ck:#3b82f6}
+  #ckRows .ck-group[class*=" ck-"]{border:2px solid var(--ck)!important;box-shadow:inset 0 0 0 100px color-mix(in srgb,var(--ck) 18%,transparent)!important}
+  #ckRows .ck-tag{display:block;width:fit-content;margin:6px auto 0;padding:2px 8px;border:1px solid var(--ck);border-radius:99px;color:inherit;font-size:11px}
   #ckPopup{width:min(460px,94vw);max-height:88vh;box-sizing:border-box;overflow:auto;padding:16px;border-radius:16px;border:1px solid rgba(128,128,128,.4);background:#111a2e;color:#fff}
   #ckPopup::backdrop{background:rgba(0,0,0,.65)}
   #ckPopBody label{display:block;margin:10px 0}
@@ -3648,6 +3654,14 @@ function ckRemoveSupplier(){
  db.suppliers=db.suppliers.filter(x=>x!==ckSup);ckSup="All";ckUndoData=null;ckPersist();ckReset();
 }
 const ckGone=p=>!!(p.apiRemoved||ckGet(p).unavailable);
+// Highlight flags, highest priority first. A group takes the colour of its first matching flag.
+const ckFlags=[
+ ["issue","Pending issue",p=>!!ckGet(p).issue],
+ ["gone","Not Available",p=>ckGone(p)],
+ ["high","High priority",p=>!!ckGet(p).priority],
+ ["todo","Unchecked",p=>!ckTests["Checked today"](p)]
+];
+const ckRank=p=>{const i=ckFlags.findIndex(f=>f[2](p));return i<0?ckFlags.length:i;};
 const ckTests={
  "Total products":()=>true,
  "Checked today":p=>!!ckGet(p).at&&CK_DAY(ckGet(p).at)===CK_DAY(Date.now()),
@@ -3665,9 +3679,8 @@ function ckData(){
  const dup=p=>seen[key(p)]>1;
  const extra=Object.values(seen).reduce((t,n)=>t+n-1,0);
  const q=($("ckSearch")?.value||"").trim().toLowerCase();
- const rank=p=>ckGet(p).priority?0:!ckGet(p).at?1:ckTests.Due(p)?2:3;
  const list=all.filter(ckTests[ckFilter]||dup).filter(p=>(p.name+" "+ckGroup(p)).toLowerCase().includes(q))
-  .sort((a,b)=>rank(a)-rank(b)||String(ckGet(a).at||"").localeCompare(String(ckGet(b).at||""))||a.name.localeCompare(b.name));
+  .sort((a,b)=>ckRank(a)-ckRank(b)||String(ckGet(a).at||"").localeCompare(String(ckGet(b).at||""))||a.name.localeCompare(b.name));
  return {all,list,dup,extra};
 }
 function renderChecks(){
@@ -3679,7 +3692,7 @@ function renderChecks(){
  $("ckSummary").innerHTML=Object.entries(ckTests).map(([name,fn])=>`<button type="button" class="stat${name===ckFilter?" primary":""}" data-filter="${name}"><strong>${fn?all.filter(fn).length:extra}</strong><small>${name}</small></button>`).join("");
  const groups=new Map();list.forEach(p=>{const g=ckGroup(p);if(!groups.has(g))groups.set(g,[]);groups.get(g).push(p);});
  ckShown=[...groups].slice(0,ckLimit);
- box.innerHTML=ckShown.map(([g])=>`<button type="button" class="stat ck-group" data-open="${esc(g)}"><b>${esc(g)}</b></button>`).join("")||'<div class="empty">No products match.</div>';
+ box.innerHTML=ckShown.map(([g,items])=>{const hit=ckFlags.filter(f=>items.some(f[2]));return `<button type="button" class="stat ck-group${hit.length?" ck-"+hit[0][0]:""}" data-open="${esc(g)}"><b>${esc(g)}</b>${hit.map(f=>`<small class="ck-tag ck-${f[0]}">${f[1]}</small>`).join("")}</button>`;}).join("")||'<div class="empty">No products match.</div>';
  if($("ckPopup").open)ckPopup();
  $("ckMore").style.display=groups.size>ckLimit?"":"none";
  const pick=$("ckMoveTo"),old=pick.value;
@@ -4080,4 +4093,4 @@ async function stExport(){
 </script>
 </body>
 
-</html>
+</html
