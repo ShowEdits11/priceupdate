@@ -1784,35 +1784,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--orange)!important}
 
 <section class="page" id="pricecheck">
  <div class="glass">
-  <h2>🔎 Supplier Price Check</h2>
-  <p class="muted">Compare Razer Gold and SEAGM. Your inventory and selling prices are not changed.</p>
-  <div class="two">
-   <label>NPR for 1 USD<input id="pcUsd" type="number" min="0" step=".01" onchange="pcSettings()"></label>
-   <label>NPR for 1 MYR<input id="pcMyr" type="number" min="0" step=".01" onchange="pcSettings()"></label>
-   <label>Your margin %<input id="pcMargin" type="number" min="0" step=".1" onchange="pcSettings()"></label>
-  </div>
-  <div class="two">
-   <label>Product Name<input id="pcName" placeholder="PUBG Mobile" onchange="pcFill()"></label>
-   <label>Denomination<input id="pcDenom" placeholder="60 UC"></label>
-   <label>Region<input id="pcRegion" placeholder="Global" onchange="pcFill()"></label>
-   <label>Type<select id="pcType" onchange="pcFill()"><option>Direct Top-up</option><option>Gift Card</option><option>PIN</option><option>Login Top-up</option></select></label>
-   <label>Razer Gold product link<input id="pcRazerUrl" type="url" placeholder="https://gold.razer.com/..."></label>
-   <label>SEAGM product link<input id="pcSeagmUrl" type="url" placeholder="https://www.seagm.com/..."></label>
-   <label>Name shown on Razer Gold (if different)<input id="pcRazerLabel"></label>
-   <label>Name shown on SEAGM (if different)<input id="pcSeagmLabel" placeholder="300 + 25 UC"></label>
-  </div>
-  <div class="actions"><button type="button" onclick="pcFind()">🔍 Find Links</button></div>
-  <div id="pcFound"></div>
-  <div class="actions"><button class="primary" type="button" id="pcAddBtn" onclick="pcAdd()">＋ Add Product</button>
-   <button type="button" onclick="pcClear()">Clear</button>
-   <button type="button" onclick="pcCsv()">⬇ Export CSV</button>
-   <button class="primary" type="button" id="pcAll" onclick="pcCheckAll()">⚡ Check All Prices</button></div>
-  <div class="muted" id="pcStatus">Start the agent with run.bat to check prices.</div>
+  <h2>🔎 Price Check (USD)</h2>
+  <label>Product links (one per line)<textarea id="pcLinks" rows="5" placeholder="https://www.seagm.com/pubg-mobile-uc-top-up-global"></textarea></label>
+  <div class="actions"><button class="primary" type="button" onclick="pcCheckNew()">⚡ Add &amp; Check</button>
+   <button type="button" onclick="pcCheckAll()">Check All Again</button>
+   <button type="button" onclick="pcCsv()">⬇ Export CSV</button></div>
+  <div class="actions"><label>Selling price<select id="pcMode" onchange="pcSetSell()"><option value="1">Add to normal price (+)</option><option value="-1">Discount off normal price (−)</option></select></label>
+   <label>Percent<input id="pcPercent" type="number" min="0" max="100" step="0.5" onchange="pcSetSell()"></label></div>
+  <div class="muted" id="pcStatus">Paste SEAGM or Razer Gold product page links.</div>
  </div>
- <div class="glass" style="margin-top:17px">
-  <div class="muted" id="pcSummary"></div>
-  <div class="tablebox"><table><thead><tr><th>Product</th><th>Razer Gold</th><th>SEAGM</th><th>Cheapest</th><th>Difference</th><th>Sell at (NPR)</th><th>Checked</th><th></th></tr></thead><tbody id="pcRows"></tbody></table></div>
- </div>
+ <div id="pcRows"></div>
 </section>
 
 <!-- PRODUCT MODAL -->
@@ -3985,102 +3966,74 @@ async function stExport(){
 }
 </script>
 <script>
-const PC_KEY="gamingPasalPriceCheckV1";
-let pcBusy=false,pcEditId=null;
-const PC_FIELDS={name:"pcName",denomination:"pcDenom",region:"pcRegion",type:"pcType",razer_url:"pcRazerUrl",seagm_url:"pcSeagmUrl",razer_label:"pcRazerLabel",seagm_label:"pcSeagmLabel"};
-const pcEl=id=>document.getElementById(id),pcVal=id=>pcEl(id).value.trim();
-// Kept inside db, so it syncs and backs up with the rest of the workspace.
-function pcData(){db.priceCheck=db.priceCheck||{items:[],settings:{}};return db.priceCheck}
-function pcSettings(){const s=pcData().settings;s.usd=pcVal("pcUsd");s.myr=pcVal("pcMyr");s.margin=pcVal("pcMargin");save()}
-function pcFill(){
- const m=pcData().items.find(x=>x.name.toLowerCase()===pcVal("pcName").toLowerCase()&&x.region.toLowerCase()===pcVal("pcRegion").toLowerCase()&&x.type===pcVal("pcType"));
- if(!m)return;
- for(const k of ["razer_url","seagm_url"])if(!pcVal(PC_FIELDS[k]))pcEl(PC_FIELDS[k]).value=m[k];
+let pcBusy=false;
+function pcData(){
+ db.priceCheck=db.priceCheck||{items:[],settings:{}};
+ // Turn entries from the older version into one entry per link.
+ if(db.priceCheck.items.some(x=>!x.url)){
+  const urls=db.priceCheck.items.flatMap(x=>x.url?[x.url]:[x.razer_url,x.seagm_url]).filter(Boolean);
+  db.priceCheck.items=[...new Set(urls)].map(url=>({id:uid(),url}));
+ }
+ return db.priceCheck;
 }
-function pcClear(){pcEditId=null;Object.entries(PC_FIELDS).forEach(([k,id])=>{if(k!=="type")pcEl(id).value=""});pcEl("pcFound").innerHTML="";pcEl("pcAddBtn").textContent="＋ Add Product"}
-function pcAdd(){
- if(pcBusy)return toast("Wait for the agent to finish");
- const x={};for(const [k,id] of Object.entries(PC_FIELDS))x[k]=pcVal(id);
- if(!x.name||!x.denomination||!x.region)return toast("Enter product name, denomination and region");
- if(!x.razer_url&&!x.seagm_url)return toast("Add a link, or use Find Links");
- const items=pcData().items,at=items.findIndex(i=>i.id===pcEditId);
- // An edited product starts fresh so old prices are not shown against new details.
- if(at>=0)items[at]={id:pcEditId,...x};else items.push({id:uid(),...x});
- pcClear();save();
+function pcSell(price){
+ const s=pcData().settings;
+ return Math.round(price*(100+(s.mode??1)*(s.percent??15))+1e-7)/100;
 }
-function pcEdit(id){
- const x=pcData().items.find(i=>i.id===id);if(!x)return;
- pcEditId=id;for(const [k,f] of Object.entries(PC_FIELDS))pcEl(f).value=x[k]||"";
- pcEl("pcAddBtn").textContent="💾 Save Changes";pcEl("pcName").scrollIntoView({behavior:"smooth",block:"center"});
+function pcSetSell(){
+ const s=pcData().settings,n=parseFloat(document.getElementById("pcPercent").value);
+ s.percent=Number.isFinite(n)?Math.min(100,Math.max(0,n)):15;
+ s.mode=Number(document.getElementById("pcMode").value);
+ save();pcRender();
 }
-function pcDelete(id){if(pcBusy)return toast("Wait for the agent to finish");if(!confirm("Remove this product from Price Check?"))return;pcData().items=pcData().items.filter(x=>x.id!==id);save()}
-async function pcPost(path,body){
- const local=["localhost","127.0.0.1"].includes(location.hostname);
- const res=await fetch((local?"":"http://127.0.0.1:8765")+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
- const r=await res.json();if(!res.ok)throw new Error(r.error);return r;
-}
-async function pcFind(){
- if(pcBusy)return;if(!pcVal("pcName"))return toast("Enter the product name first");
- pcBusy=true;const out=pcEl("pcStatus");out.textContent="Searching both sites…";
- try{
-  const r=await pcPost("/api/search",{name:pcVal("pcName"),region:pcVal("pcRegion"),type:pcVal("pcType")});
-  pcEl("pcFound").innerHTML=[["razer","Razer Gold","pcRazerUrl"],["seagm","SEAGM","pcSeagmUrl"]].map(([s,title,field])=>`<p><strong>${title}</strong></p>`+(r[s].map(m=>`<div class="actions"><button type="button" data-f="${field}" data-u="${esc(m.url)}" onclick="pcUse(this)">Use</button> <a href="${esc(m.url)}" target="_blank" rel="noopener">${esc(m.title)}</a></div>`).join("")||'<div class="muted">No match found. Paste the link yourself.</div>')).join("");
-  out.textContent="Check the region and type, then press Use.";
- }catch(e){out.textContent="Search failed. Is run.bat running? ("+e.message+")"}
- pcBusy=false;
-}
-function pcUse(b){pcEl(b.dataset.f).value=b.dataset.u;toast("Link added")}
-function pcSell(x){
- const r=x.result;if(!r)return"—";
- const found=["razer","seagm"].map(s=>r[s]).filter(v=>v.price!=null);
- if(!found.length||r.cheapest==="DIFFERENT CURRENCIES")return"—";
- const best=found.reduce((a,b)=>b.price<a.price?b:a),st=pcData().settings;
- const rate={NPR:1,INR:1.6,USD:+st.usd,MYR:+st.myr}[best.currency];
- if(!rate)return"Enter rate";
- const margin=st.margin===undefined||st.margin===""?15:+st.margin;
- return "NPR "+Math.ceil(Number((best.price*rate*(1+margin/100)).toFixed(4)))+(found.length<2?" (1 supplier)":"");
+function pcCopy(button){
+ navigator.clipboard.writeText(button.dataset.copy).then(()=>toast("Copied: "+button.dataset.copy),()=>toast("Could not copy"));
 }
 function pcRender(){
- const d=pcData(),st=d.settings;
- for(const [id,v] of [["pcUsd",st.usd],["pcMyr",st.myr],["pcMargin",st.margin??15]])if(document.activeElement!==pcEl(id))pcEl(id).value=v??"";
- const done=d.items.filter(x=>x.result),n=w=>done.filter(x=>x.result.cheapest===w).length;
- pcEl("pcSummary").textContent=`Products: ${d.items.length} · Checked: ${done.length} · On both: ${n("Razer Gold")+n("SEAGM")+n("SAME PRICE")+n("DIFFERENT CURRENCIES")} · Cheaper on Razer Gold: ${n("Razer Gold")} · Cheaper on SEAGM: ${n("SEAGM")} · Same: ${n("SAME PRICE")} · Only Razer: ${n("Only Razer Gold")} · Only SEAGM: ${n("Only SEAGM")} · Unavailable: ${n("NOT AVAILABLE")} · Could not compare: ${n("CANNOT COMPARE")}`;
- pcEl("pcRows").innerHTML=d.items.map(x=>{const r=x.result||{};
-  const cell=s=>{const text=esc(r[s]?.text||"—"),url=x[s+"_url"];return (/^https:\/\//.test(url)?`<a href="${esc(url)}" target="_blank" rel="noopener">${text} ↗</a>`:text)+(x.change?.[s]?" <small>"+esc(x.change[s])+"</small>":"")};
-  return `<tr><td>${esc(x.name)} · ${esc(x.denomination)}<br><small class="muted">${esc(x.region)} · ${esc(x.type)}</small></td><td>${cell("razer")}</td><td>${cell("seagm")}</td><td>${esc(r.cheapest||"—")}</td><td>${esc(r.difference||"—")}</td><td>${esc(pcSell(x))}</td><td>${esc(r.time||"—")}</td><td><button type="button" onclick="pcCheck('${esc(x.id)}')">Check</button> <button type="button" onclick="pcEdit('${esc(x.id)}')">Edit</button> <button type="button" onclick="pcDelete('${esc(x.id)}')">✕</button></td></tr>`}).join("")||'<tr><td colspan="8" class="empty">No products added yet.</td></tr>';
+ document.getElementById("pcPercent").value=pcData().settings.percent??15;
+ document.getElementById("pcMode").value=pcData().settings.mode??1;
+ document.getElementById("pcRows").innerHTML=pcData().items.map(x=>{const r=x.result||{};
+  const rows=(r.items||[]).map(p=>`<tr><td>${esc(p.name)}</td><td>US$ ${p.price.toFixed(2)}</td><td>${p.offer<p.price?"US$ "+p.offer.toFixed(2):"—"}</td><td><strong>US$ ${pcSell(p.price).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.price).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button></td><td>${esc(p.change||"")}</td></tr>`).join("");
+  return `<div class="glass" style="margin-top:17px"><strong>${esc(r.title||"Not checked yet")}</strong><div class="muted" style="overflow-wrap:anywhere"><a href="${esc(/^https:\/\//.test(x.url)?x.url:"#")}" target="_blank" rel="noopener">${esc(x.url)}</a></div>
+   ${x.error?`<div class="alert">${esc(x.error)}${r.items?" (showing the last result)":""}</div>`:""}<div class="muted">${esc(r.time||"")}</div>
+   ${rows?`<div class="tablebox"><table><thead><tr><th>Denomination</th><th>Normal Price</th><th>Offer Price</th><th>Selling Price</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div>`:""}
+   <div class="actions"><button type="button" onclick="pcMany(['${esc(x.id)}'])">Check</button><button type="button" onclick="pcDelete('${esc(x.id)}')">Remove</button></div></div>`}).join("");
 }
+function pcDelete(id){if(pcBusy)return toast("Wait for the check to finish");if(!confirm("Remove this link?"))return;pcData().items=pcData().items.filter(x=>x.id!==id);save()}
 async function pcRun(id){
  const item=pcData().items.find(i=>i.id===id);if(!item)return;
- const r=await pcPost("/api/check",item);
- // Look the product up again: a cloud update may have replaced the list meanwhile.
+ const local=["localhost","127.0.0.1"].includes(location.hostname);
+ const res=await fetch((local?"":"http://127.0.0.1:8765")+"/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({url:item.url})});
+ const r=await res.json();
  const x=pcData().items.find(i=>i.id===id);if(!x)return;
- x.change={};x.last={...x.last};
- for(const s of ["razer","seagm"]){
-  const old=x.last[s],cur=r[s];
-  if(cur.price==null)continue;
-  if(old&&old.currency===cur.currency&&old.price!==cur.price)x.change[s]=(cur.price>old.price?"▲ was ":"▼ was ")+old.price;
-  x.last[s]=cur;
+ if(r.error)x.error=r.error;
+ else{
+  for(const p of r.items){const old=x.result?.items?.find(o=>o.name===p.name);if(old&&old.price!==p.price)p.change=(p.price>old.price?"▲ was US$ ":"▼ was US$ ")+old.price.toFixed(2)}
+  x.error="";x.result=r;
  }
- x.result=r;save();pcRender();
+ save();pcRender();
 }
 async function pcMany(ids){
  if(pcBusy||!ids.length)return;
- pcBusy=true;const out=pcEl("pcStatus");let n=0;
- try{for(const id of ids){out.textContent=`Checking ${++n}/${ids.length}…`;await pcRun(id)}out.textContent="Check finished."}
- catch(e){out.textContent="Could not check. Is run.bat still running, and did you open this page from it? ("+e.message+")"}
+ pcBusy=true;const out=document.getElementById("pcStatus");let n=0;
+ try{for(const id of ids){out.textContent=`Checking ${++n}/${ids.length}…`;await pcRun(id)}out.textContent="Finished."}
+ catch(e){out.textContent="Cannot reach the agent. Keep run.bat open. ("+e.message+")"}
  pcBusy=false;
 }
-const pcCheck=id=>pcMany([id]);
+function pcCheckNew(){
+ if(pcBusy)return toast("Wait for the check to finish");
+ const box=document.getElementById("pcLinks"),links=box.value.match(/https:\/\/[^\s|,]+/g)||[];
+ if(!links.length)return toast("Paste at least one link");
+ const items=pcData().items,ids=[...new Set(links)].map(url=>{let x=items.find(i=>i.url===url);if(!x){x={id:uid(),url};items.push(x)}return x.id});
+ box.value="";save();pcRender();pcMany(ids);
+}
 const pcCheckAll=()=>pcMany(pcData().items.map(x=>x.id));
 function pcCsv(){
  const q=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- const rows=[["Product","Denomination","Region","Type","Razer Gold","SEAGM","Cheapest","Difference","Sell at","Checked","Razer URL","SEAGM URL"],
-  ...pcData().items.map(x=>{const r=x.result||{};return [x.name,x.denomination,x.region,x.type,r.razer?.text,r.seagm?.text,r.cheapest,r.difference,pcSell(x),r.time,x.razer_url,x.seagm_url]})];
+ const rows=[["Product","Denomination","Price USD","Offer USD","Checked","Link"],...pcData().items.flatMap(x=>(x.result?.items||[]).map(p=>[x.result.title,p.name,p.price,p.offer,x.result.time,x.url]))];
  const url=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}));
- const a=document.createElement("a");a.href=url;a.download="price-check.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ const a=document.createElement("a");a.href=url;a.download="prices-usd.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
-// Move a list saved by the previous version.
-try{const old=JSON.parse(localStorage.getItem(PC_KEY)||"[]");if(old.length&&!pcData().items.length){pcData().items=old;localStorage.removeItem(PC_KEY);save()}}catch(e){}
 pcRender();
 </script>
 </body>
