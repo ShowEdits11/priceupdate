@@ -2802,7 +2802,7 @@ function g2Match(name,category,title){
 const g2Out=g=>g.status==="Out of Stock"||(g.stock!==null&&g.stock!==undefined&&Number(g.stock)===0);
 // Label for a supplier row: in stock, out of stock or missing in G2Bulk.
 function g2Tag(g){
- if(!db.products.some(p=>p.apiSource==="g2bulk"))return "";
+ if(!db.products.some(p=>p.apiSource==="g2bulk"))return '<div><span class="stock-pill na">G2Bulk list not loaded</span></div>';
  if(!g)return '<div><span class="stock-pill out">Not in G2Bulk</span></div>';
  return `<div><span class="stock-pill ${g2Out(g)?"out":"in"}">${g2Out(g)?"Out of stock in G2Bulk":"Already in G2Bulk"}</span> <small>${esc(g.name)} · US$ ${Number(g.supplier).toFixed(2)}</small></div>`;
 }
@@ -4148,8 +4148,8 @@ function apRender(){
  const cards=Object.keys(groups).sort().map(g=>{const list=groups[g],live=list.filter(p=>!p.unavailable&&!p.soldOut),sold=list.filter(p=>p.soldOut&&!p.unavailable).length;
   return `<div class="ap-card" role="button" tabindex="0" aria-haspopup="dialog" data-group="${esc(g)}" onclick="apOpen(this.dataset.group)"><strong>${esc(list[0].category)}</strong><span>${esc(list[0].supplier)}</span><span>${list.length} variant${list.length>1?"s":""}</span>${list.some(p=>p.preorder&&!p.unavailable)?`<em class="pre-tag">${list.filter(p=>p.preorder&&!p.unavailable).length} pre-order</em>`:""}<b>${live.length?"From US$ "+Math.min(...live.map(p=>pcSell(p.offer))).toFixed(2):sold?"Sold out":"Unavailable"}</b>${sold?`<span class="stock-pill out">${sold} sold out</span>`:""}${(n=>n?`<span class="stock-pill in">${n} already in G2Bulk</span>`:"")(list.filter(apG2).length)}<button type="button" class="ap-del" data-group="${esc(g)}" onclick="apDeleteGroup(event,this.dataset.group)">🗑 Delete</button></div>`}).join("");
  document.getElementById("apRows").innerHTML=cards?`<div class="ap-grid">${cards}</div>`:'<div class="glass" style="margin-top:17px">No saved products yet. Use Save Products in Price Check.</div>';
- const dup=(pcData().saved||[]).filter(apG2).length,synced=db.products.some(p=>p.apiSource==="g2bulk");
- const note=!synced?"G2Bulk products are not synced yet, so duplicates cannot be found. Run Sync Supplier Products first.":dup?`${dup} saved product(s) are already in G2Bulk. <button type="button" onclick="apRemoveG2()">Remove them</button>`:"";
+ const dup=(pcData().saved||[]).filter(apG2).length,synced=db.products.filter(p=>p.apiSource==="g2bulk"&&!p.apiRemoved).length;
+ const note=!synced?"G2Bulk products are not synced yet, so duplicates cannot be found. Run Sync Supplier Products first.":dup?`${dup} saved product(s) are already in G2Bulk. <button type="button" onclick="apRemoveG2()">Remove them</button>`:`Compared with ${synced} G2Bulk products.`;
  if(note)document.getElementById("apRows").insertAdjacentHTML("afterbegin",`<div class="glass" style="margin-top:17px">${note}</div>`);
  apFill();
  const log=pcData().log||[];
