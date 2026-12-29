@@ -2782,6 +2782,7 @@ function g2Match(name,category,title){
  const site=String(title||"").split("|")[0];
  const mine=gpRead(variant),brands=[category,site].map(gpBrand).filter(Boolean);
  const region=gpRead([category,site,variant].join(" / ")).region;
+ let soldOut=null;
  for(const g of db.products){
   if(g.apiSource!=="g2bulk"||g.apiRemoved)continue;
   const game=g.type==="game";
@@ -2792,9 +2793,36 @@ function g2Match(name,category,title){
   if(!brand)continue;
   if(gpRead([g.name,g.parentProductName,g.category,theirName].join(" / ")).region!==region)continue;
   const drop=new Set(brand.split(" ")),rest=r=>r.words.filter(w=>!drop.has(w)).sort().join(" ");
-  if(rest(mine)===rest(theirs))return g;
+  if(rest(mine)!==rest(theirs))continue;
+  if(!g2Out(g))return g;
+  soldOut=soldOut||g;
  }
- return null;
+ return soldOut;
+}
+const g2Out=g=>g.status==="Out of Stock"||(g.stock!==null&&g.stock!==undefined&&Number(g.stock)===0);
+// Label for a supplier row: in stock, out of stock or missing in G2Bulk.
+function g2Tag(g){
+ if(!db.products.some(p=>p.apiSource==="g2bulk"))return "";
+ if(!g)return '<div><span class="stock-pill out">Not in G2Bulk</span></div>';
+ return `<div><span class="stock-pill ${g2Out(g)?"out":"in"}">${g2Out(g)?"Out of stock in G2Bulk":"Already in G2Bulk"}</span> <small>${esc(g.name)} · US$ ${Number(g.supplier).toFixed(2)}</small></div>`;
+}
+// Alerts when a checked or saved variant becomes out of stock or missing in G2Bulk. One alert per link and status.
+function apG2Check(){
+ if(!db.products.some(p=>p.apiSource==="g2bulk"))return 0;
+ const rows=new Map();
+ for(const x of pcData().items)for(const p of x.result?.items||[])rows.set(x.url+"|"+p.name,{url:x.url,name:p.name,category:apCategory(x),title:x.result.title});
+ for(const p of pcData().saved||[])if(!p.unavailable)rows.set(p.id,{url:p.url,name:p.name,category:p.category,title:pcData().items.find(i=>i.url===p.url)?.result?.title});
+ const before=pcData().settings.g2Seen||{},seen={},groups={};
+ for(const [key,row] of rows){
+  const g=g2Match(row.name,row.category,row.title),state=!g?"Not in G2Bulk":g2Out(g)?"Out of stock in G2Bulk":"";
+  if(!state)continue;
+  seen[key]=state;
+  if(before[key]!==state)(groups[state+"|"+row.url]??={state,row,names:[]}).names.push(row.name.replace(" (amount from name)",""));
+ }
+ pcData().settings.g2Seen=seen;
+ for(const {state,row,names} of Object.values(groups))
+  apAlert(state,{name:row.category,category:row.category,supplier:apSupplierOf(row.url)},names.slice(0,5).join(", ")+(names.length>5?` (+${names.length-5} more)`:""));
+ return Object.keys(groups).length;
 }
 // The same check for a product already saved in Agent Products.
 const apG2=p=>g2Match(p.name,p.category,pcData().items.find(i=>i.url===p.url)?.result?.title);
@@ -3432,6 +3460,7 @@ async function fetchG2Catalogues(mode="all",markup=0,onProgress=()=>{}){
   markRemovedDenominations(p=>String(p.apiId).startsWith("game:")&&!codes.has(String(p.apiId).split(":")[1]));
   log.unshift("Games: "+g2GamesCache.length+" games checked; "+gameRows+" denominations imported/matched.");
  }
+ apG2Check();
  setImportStats(gameRows,cardRows,added,updated);
  return {added,updated,gameRows,cardRows,errors,log};
 }
@@ -4015,6 +4044,7 @@ function apSave(id){
   }else{apStockAlert(saved[i],p);apPriceAlert(saved[i],p);saved[i]=row}
   kept++;
  }
+ apG2Check();
  save();toast(kept+" products saved"+(inG2?" · "+inG2+" already in G2Bulk, not added":"")+(currentUser?"":" · on this device only. Sign in to sync"));
 }
 let apChanges=[];
@@ -4099,7 +4129,7 @@ function apFill(){
  if(!list){if(d.open)d.close();return}
  const num=(label,v,off)=>`<div><small>${label}</small>${v===null?"<span>—</span>":off?`<span>US$ ${v.toFixed(2)}</span>`:`<span>US$ <span class="ap-num" role="button" tabindex="0" title="Click to copy" data-copy="${v.toFixed(2)}" onclick="apCopy(this)">${v.toFixed(2)}</span></span>`}</div>`;
  document.getElementById("apTitle").textContent=apOpenGroup;
- document.getElementById("apList").innerHTML=list.map(p=>`<div class="ap-variant"><strong>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.soldOut&&!p.unavailable?' <span class="stock-pill out">Sold out</span>':""}${p.unavailable?' <em>Unavailable</em>':""}</strong>${(g=>g?`<div><span class="stock-pill in">Already in G2Bulk</span> <small>${esc(g.name)} · US$ ${Number(g.supplier).toFixed(2)}</small></div>`:"")(apG2(p))}
+ document.getElementById("apList").innerHTML=list.map(p=>`<div class="ap-variant"><strong>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.soldOut&&!p.unavailable?' <span class="stock-pill out">Sold out</span>':""}${p.unavailable?' <em>Unavailable</em>':""}</strong>${g2Tag(apG2(p))}
   <div class="ap-prices">${num("Normal",p.normal,p.unavailable)}${num("Offer",p.offer,p.unavailable)}${num("Selling",p.selling,p.unavailable)}${num("Selling offer",p.offer<p.normal?pcSell(p.offer):null,p.unavailable)}</div>
   <div class="ap-foot"><small>Checked: ${p.checkedAt?esc(new Date(p.checkedAt).toLocaleString()):"—"}</small><button type="button" data-id="${esc(p.id)}" onclick="apDelete(this)">Remove</button></div></div>`).join("");
 }
@@ -4140,7 +4170,7 @@ function pcRender(){
  document.getElementById("pcPercent").value=pcData().settings.percent??15;
  document.getElementById("pcMode").value=pcData().settings.mode??1;
  const items=pcData().items,full=items.map(x=>{const r=x.result||{};
-  const rows=(r.items||[]).map(p=>`<tr><td>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.soldOut?' <span class="stock-pill out">Sold out</span>':""}${(g=>g?`<div><span class="stock-pill in">In G2Bulk</span> <small>${esc(g.name)} · US$ ${Number(g.supplier).toFixed(2)}</small></div>`:"")(g2Match(p.name,apCategory(x),r.title))}</td><td>US$ ${p.price.toFixed(2)}</td><td>${p.offer<p.price?"US$ "+p.offer.toFixed(2):"—"}</td><td><strong>US$ ${pcSell(p.price).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.price).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button></td><td>${p.offer<p.price?`<strong>US$ ${pcSell(p.offer).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.offer).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button>`:"—"}</td><td>${esc(p.change||"")}</td></tr>`).join("");
+  const rows=(r.items||[]).map(p=>`<tr><td>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.soldOut?' <span class="stock-pill out">Sold out</span>':""}${g2Tag(g2Match(p.name,apCategory(x),r.title))}</td><td>US$ ${p.price.toFixed(2)}</td><td>${p.offer<p.price?"US$ "+p.offer.toFixed(2):"—"}</td><td><strong>US$ ${pcSell(p.price).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.price).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button></td><td>${p.offer<p.price?`<strong>US$ ${pcSell(p.offer).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.offer).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button>`:"—"}</td><td>${esc(p.change||"")}</td></tr>`).join("");
   return `<div class="glass" style="margin-top:17px"><strong>${esc(r.title||"Not checked yet")}</strong><div class="muted" style="overflow-wrap:anywhere"><a href="${esc(/^https:\/\//.test(x.url)?x.url:"#")}" target="_blank" rel="noopener">${esc(x.url)}</a></div>
    ${x.error?`<div class="alert">${esc(x.error)}${r.items?" (showing the last result)":""}</div>`:""}<div class="muted">${esc(r.time||"")}</div>
    ${rows?`<div class="tablebox"><table><thead><tr><th>Denomination</th><th>Normal Price</th><th>Offer Price</th><th>Selling Price</th><th>Selling Offer Price</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div>`:""}
@@ -4186,6 +4216,7 @@ async function pcMany(ids){
  catch(e){out.textContent="Cannot reach the agent. Keep run.bat open. ("+e.message+")"}
  clearInterval(timer);out.classList.remove("busy");
  pcBusy=false;
+ if(apG2Check())save();
  const fresh=db.alerts.filter(a=>a.isAgent&&!before.has(a.id));
  if(fresh.length)toast("🔔 "+fresh[0].name+" · "+fresh[0].message+(fresh.length>1?` (+${fresh.length-1} more in Alerts)`:""));
 }
