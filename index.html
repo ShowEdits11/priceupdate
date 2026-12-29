@@ -2705,12 +2705,112 @@ function renderAlerts(){
  alertsBox.insertAdjacentHTML("beforeend",items.length?loadMoreMarkup("notifications",items.length,shown.length):"");
  syncNotificationMaster();
 }
+// G2Bulk matching: short names (PSN = PlayStation Network), region and variant number.
+// To teach a new short name, add a line: [all the ways it is written, one key starting with "b"].
+const GP_ALIASES=[
+ [/\b(playstation plus|ps plus|psplus)\b/g,"bpsplus"],
+ [/\b(playstation network|playstation store|playstation|psn|ps store)\b/g,"bpsn"],
+ [/\b(xbox game pass|game pass|xgp)\b/g,"bgamepass"],[/\b(xbox live|xbox)\b/g,"bxbox"],
+ [/\b(pubg new state|new state mobile)\b/g,"bpubgns"],[/\b(pubg mobile|pubgm)\b/g,"bpubgm"],[/\bpubg\b/g,"bpubg"],
+ [/\bmobile legends adventure\b/g,"bmla"],[/\b(mobile legends bang bang|mobile legends|mlbb)\b/g,"bmlbb"],
+ [/\b(garena free fire|free fire max|free fire|ff)\b/g,"bfreefire"],
+ [/\b(call of duty mobile|cod mobile|codm)\b/g,"bcodm"],[/\b(honor of kings|hok)\b/g,"bhok"],
+ [/\b(google play|gplay)\b/g,"bgoogleplay"],[/\b(app store itunes|apple itunes|itunes|apple)\b/g,"bitunes"],
+ [/\b(steam wallet|steam)\b/g,"bsteam"],[/\b(razer gold)\b/g,"brazer"],[/\b(nintendo eshop|nintendo|eshop)\b/g,"bnintendo"],
+ [/\bvalorant\b/g,"bvalorant"],[/\broblox\b/g,"broblox"],[/\b(genshin impact|genshin)\b/g,"bgenshin"],[/\b(meta quest|oculus)\b/g,"bmeta"]
+];
+const GP_NOISE=new Set("gift giftcard giftcards card cards code codes digital key wallet top up topup voucher vouchers buy online instant delivery prepaid recharge redeem pin e egift the for of global official region area store pack riot cash membership subscription".split(" "));
+const GP_CURRENCY={"us$":"usd","$":"usd",usd:"usd",tl:"try",try:"try",inr:"inr","₹":"inr",rm:"myr",myr:"myr",eur:"eur",euro:"eur",euros:"eur","€":"eur",gbp:"gbp",pound:"gbp",pounds:"gbp","£":"gbp",yen:"jpy",dirham:"aed",riyal:"sar",lira:"try",zloty:"pln",rupees:"inr",dollar:"usd",dollars:"usd"};
+for(const c of "aed sar npr idr php brl hkd sgd pln mxn thb twd vnd krw jpy aud cad nzd zar chf ars cny rub nok sek huf czk ron usdt".split(" "))GP_CURRENCY[c]=c;
+// A currency that belongs to one country, used when the name shows no country.
+const GP_HOME={try:"tr",inr:"in",myr:"my",idr:"id",php:"ph",hkd:"hk",sgd:"sg",jpy:"jp",pln:"pl",gbp:"uk",brl:"br",mxn:"mx",thb:"th",twd:"tw",vnd:"vn",krw:"kr",aud:"au",cad:"ca",nzd:"nz",zar:"za",sar:"sa",aed:"ae"};
+const GP_UNITS={uc:"uc",nc:"nc",diamond:"diamond",diamonds:"diamond",vp:"points",points:"points",month:"month",months:"month",year:"year",years:"year",day:"day",days:"day",token:"token",tokens:"token",cp:"cp",gold:"gold",coin:"coin",coins:"coin",minecoins:"coin",crystal:"crystal",crystals:"crystal",gem:"gem",gems:"gem",robux:"robux",stars:"star"};
+// [key, country names, short codes]. Codes count only in capitals.
+const GP_REGIONS=[["us","united states|usa","US|USA"],["uk","united kingdom","UK"],["eu","europe|euro area","EU"],["tr","turkey|turkiye|türkiye","TR"],["in","india","IN"],["my","malaysia","MY"],["sg","singapore","SG"],["id","indonesia","ID"],["ph","philippines","PH"],["th","thailand","TH"],["vn","vietnam","VN"],["hk","hong ?kong","HK"],["tw","taiwan","TW"],["jp","japan","JP"],["kr","(south )?korea","KR"],["au","australia","AU"],["nz","new zealand","NZ"],["ca","canada","CA"],["br","brazil","BR"],["mx","mexico","MX"],["ar","argentina","AR"],["sa","saudi( arabia)?","SA|KSA"],["ae","united arab emirates","AE|UAE"],["kw","kuwait","KW"],["qa","qatar","QA"],["om","oman","OM"],["bh","bahrain","BH"],["lb","lebanon","LB"],["za","south africa","ZA"],["de","germany","DE"],["fr","france","FR"],["it","italy","IT"],["es","spain","ES"],["at","austria","AT"],["ch","switzerland","CH"],["gr","greece","GR"],["fi","finland","FI"],["ro","romania","RO"],["pl","poland","PL"],["ru","russia","RU"],["cn","china","CN"],["no","norway","NO"],["se","sweden","SE"],["nl","netherlands","NL"],["hu","hungary","HU"],["cz","czech( republic)?","CZ"],["pt","portugal","PT"],["be","belgium","BE"],["ie","ireland","IE"],["dk","denmark","DK"],["sea","southeast asia","SEA"]]
+ .map(([key,names,codes])=>[key,new RegExp("\\b("+names+")(?![a-z])","i"),codes?new RegExp("\\b("+codes+")\\b(?!\\$)"):null]);
+function gpCanon(text){
+ let t=String(text||"").toLowerCase().replace(/(\d),(?=\d{3})/g,"$1").replace(/[^a-z0-9$₹€£.]+/g," ").replace(/\.(?!\d)/g," ").replace(/\s+/g," ").trim();
+ for(const [from,to] of GP_ALIASES)t=t.replace(from,to);
+ return t;
+}
+// Search that also understands short names.
+function gpHas(name,query){
+ return String(name||"").toLowerCase().includes(query)||(!!gpCanon(query)&&gpCanon(name).includes(gpCanon(query)));
+}
+const gpCache=new Map();
+function gpRead(text){
+ let r=gpCache.get(text);if(r)return r;
+ const raw=String(text||""),regions=GP_REGIONS.filter(([,word,code])=>word.test(raw)||code?.test(raw));
+ let clean=raw;for(const [,word] of regions)clean=clean.replace(new RegExp(word.source,"gi")," ");
+ const skip=new Set(regions.flatMap(([key])=>[key,{us:"usa",sa:"ksa",ae:"uae"}[key]||key]));
+ r={region:regions.map(x=>x[0]).join(","),money:null,count:null,currency:"",unit:"",brands:[],words:[]};
+ // Split "60uc", "USD10", "$10" and "us$10" into separate parts.
+ const parts=gpCanon(clean).replace(/(us\$|\$|₹|€|£)/g," $1 ").replace(/\b(\d+(?:\.\d+)?)([a-z]+)\b/g,"$1 $2").replace(/\b([a-z]{2,4})(\d+(?:\.\d+)?)\b/g,(all,a,n)=>GP_CURRENCY[a]?a+" "+n:all).split(" ").filter(Boolean);
+ const isNum=w=>/^\d+(\.\d+)?$/.test(w||""),used=new Set();
+ // The money amount is the number beside the currency: "10$" or "USD 10".
+ parts.forEach((w,i)=>{
+  if(!GP_CURRENCY[w])return;
+  r.currency=r.currency||GP_CURRENCY[w];
+  if(r.money!==null)return;
+  const at=isNum(parts[i-1])?i-1:isNum(parts[i+1])?i+1:-1;
+  if(at>=0){r.money=Number(parts[at]);used.add(at)}
+ });
+ parts.forEach((w,i)=>{
+  if(isNum(w)){if(!used.has(i))r.count=(r.count||0)+Number(w)} // "1080+108" counts as 1188
+  else if(GP_CURRENCY[w])return;
+  else if(GP_UNITS[w])r.unit=GP_UNITS[w];
+  else if(GP_ALIASES.some(([,key])=>key===w))r.brands.push(w);
+  else if(!GP_NOISE.has(w)&&!skip.has(w))r.words.push(w);
+ });
+ if(!r.region)r.region=GP_HOME[r.currency]||"";
+ if(gpCache.size>20000)gpCache.clear();
+ gpCache.set(text,r);return r;
+}
+const gpBrand=text=>{const r=gpRead(text);return [...new Set(r.brands.length?r.brands:r.words)].sort().join(" ")};
+// Same variant: the pack size when both show one, and the money amount when both show one.
+function gpSameAmount(a,b){
+ const bare=r=>r.money===null&&r.count===null;
+ if(bare(a)||bare(b))return bare(a)&&bare(b);
+ const count=a.count!==null&&b.count!==null,money=a.money!==null&&b.money!==null;
+ if(count&&(a.count!==b.count||(a.unit&&b.unit&&a.unit!==b.unit)))return false;
+ if(money&&(a.money!==b.money||a.currency!==b.currency))return false;
+ return count||money;
+}
+// Returns the G2Bulk product that is the same item and variant as a supplier row, or null.
+function g2Match(name,category,title){
+ const variant=String(name||"").replace(" (amount from name)","");
+ const site=String(title||"").split("|")[0];
+ const mine=gpRead(variant),brands=[category,site].map(gpBrand).filter(Boolean);
+ const region=gpRead([category,site,variant].join(" / ")).region;
+ for(const g of db.products){
+  if(g.apiSource!=="g2bulk"||g.apiRemoved)continue;
+  const game=g.type==="game";
+  const theirName=g.denominationName||(game?String(g.name).split(" - ").slice(1).join(" - "):"")||g.name;
+  const theirs=gpRead(theirName);
+  if(!gpSameAmount(mine,theirs))continue;
+  const brand=(game?[g.parentProductName,g.category]:[g.name,g.category]).map(gpBrand).find(b=>b&&brands.includes(b));
+  if(!brand)continue;
+  if(gpRead([g.name,g.parentProductName,g.category,theirName].join(" / ")).region!==region)continue;
+  const drop=new Set(brand.split(" ")),rest=r=>r.words.filter(w=>!drop.has(w)).sort().join(" ");
+  if(rest(mine)===rest(theirs))return g;
+ }
+ return null;
+}
+// The same check for a product already saved in Agent Products.
+const apG2=p=>g2Match(p.name,p.category,pcData().items.find(i=>i.url===p.url)?.result?.title);
+function apRemoveG2(){
+ const list=(pcData().saved||[]).filter(apG2);
+ if(!list.length||!confirm(`Remove ${list.length} saved product(s) that G2Bulk already has?`))return;
+ const ids=new Set(list.map(p=>p.id));
+ pcData().saved=pcData().saved.filter(p=>!ids.has(p.id));save();apRender();
+}
+
 // History
 function renderHistory(){
  const search=$("historySearch");
  const q=(search?.value||"").trim().toLowerCase();
  const history=Array.isArray(db.history)?db.history:[];
- const filtered=history.filter(x=>String(x.name||"").toLowerCase().includes(q));
+ const filtered=history.filter(x=>gpHas(x.name,q));
  const rows=$("historyRows");
  if(rows){
   const shown=filtered.slice(0,pageState.history||10);
@@ -2732,7 +2832,7 @@ function renderHistory(){
  const recent=$("recentHistory");
  if(recent){
   const recentQuery=($("latestPriceSearch")?.value||"").trim().toLowerCase();
-  const latest=history.filter(x=>String(x.name||"").toLowerCase().includes(recentQuery)).slice(0,5);
+  const latest=history.filter(x=>gpHas(x.name,recentQuery)).slice(0,5);
   recent.classList.add("latest-price-grid");
   recent.innerHTML=latest.length?latest.map(x=>{
    const old=Number(x.old)||0,value=Number(x.value)||0;
@@ -3906,11 +4006,16 @@ function apSave(id){
  const x=pcData().items.find(i=>i.id===id);if(!x?.result?.items?.length)return;
  const category=document.getElementById("cat-"+id).value.trim()||"Uncategorised";
  const saved=pcData().saved||(pcData().saved=[]);
+ let kept=0,inG2=0;
  for(const p of x.result.items){
-  const row={id:x.url+"|"+p.name,name:p.name,category,supplier:apSupplierOf(x.url),normal:p.price,offer:p.offer,selling:pcSell(p.price),preorder:!!p.preorder,url:x.url,savedAt:now(),checkedAt:x.checkedAt||null};
-  const i=saved.findIndex(o=>o.id===row.id);if(i<0){saved.push(row);apAlert("New item",row)}else{apPriceAlert(saved[i],p);saved[i]=row}
+  const row={id:x.url+"|"+p.name,name:p.name,category,supplier:apSupplierOf(x.url),normal:p.price,offer:p.offer,selling:pcSell(p.price),preorder:!!p.preorder,soldOut:!!p.soldOut,url:x.url,savedAt:now(),checkedAt:x.checkedAt||null};
+  const i=saved.findIndex(o=>o.id===row.id);if(i<0){
+   if(g2Match(p.name,category,x.result.title)){inG2++;continue}
+   saved.push(row);apAlert("New item",row)
+  }else{apStockAlert(saved[i],p);apPriceAlert(saved[i],p);saved[i]=row}
+  kept++;
  }
- save();toast(x.result.items.length+" products saved"+(currentUser?"":" on this device only. Sign in to sync"));
+ save();toast(kept+" products saved"+(inG2?" · "+inG2+" already in G2Bulk, not added":"")+(currentUser?"":" · on this device only. Sign in to sync"));
 }
 let apChanges=[];
 function apNote(text){
@@ -3921,8 +4026,16 @@ function apNote(text){
 function apAlert(kind,row,extra){
  db.alerts.unshift({id:uid(),alertId:uid(),isAgent:true,type:"Agent",section:"agent",name:row.name,parentProductName:row.category,denominationName:row.name,message:kind+(extra?": "+extra:"")+" · "+row.supplier,date:now(),read:false});
 }
+function apStockAlert(old,p){
+ if(!!old.soldOut===!!p.soldOut)return;
+ const kind=p.soldOut?"Sold out":"Back in stock";
+ apAlert(kind,old);apNote(kind+": "+old.name);
+}
 function apPriceAlert(old,p){
- if(p.price>old.normal||p.offer>old.offer)apAlert("Price increased",old,p.price>old.normal?`US$ ${old.normal.toFixed(2)} → ${p.price.toFixed(2)}`:`offer US$ ${old.offer.toFixed(2)} → ${p.offer.toFixed(2)}`);
+ const changed=[["price",old.normal,p.price],["offer",old.offer,p.offer]].filter(([,was,is])=>was!==is);
+ if(!changed.length)return;
+ const [,was,is]=changed[0];
+ apAlert(is>was?"Price increased":"Price decreased",old,changed.map(([label,a,b])=>`${label} US$ ${a.toFixed(2)} → ${b.toFixed(2)}`).join(", "));
 }
 function apSync(url,r){
  const saved=pcData().saved||[],mine=saved.filter(p=>p.url===url);
@@ -3930,13 +4043,14 @@ function apSync(url,r){
  for(const p of r.items){
   const old=mine.find(o=>o.name===p.name);
   if(old){
-   if(old.unavailable)apNote("Available again: "+p.name);
-   old.unavailable=false;old.checkedAt=now();old.preorder=!!p.preorder;
+   const returned=old.unavailable&&!p.soldOut;
+   if(returned){apNote("Available again: "+p.name);apAlert("Back in stock",old)}
+   old.unavailable=false;old.checkedAt=now();old.preorder=!!p.preorder;if(!returned)apStockAlert(old,p);old.soldOut=!!p.soldOut;
    if(old.normal===p.price&&old.offer===p.offer)continue;
   }
-  const values={normal:p.price,offer:p.offer,selling:pcSell(p.price),preorder:!!p.preorder,savedAt:now(),checkedAt:now()};
+  const values={normal:p.price,offer:p.offer,selling:pcSell(p.price),preorder:!!p.preorder,soldOut:!!p.soldOut,savedAt:now(),checkedAt:now()};
   if(old){apPriceAlert(old,p);apNote(`${p.name}: US$ ${old.normal.toFixed(2)} → ${p.price.toFixed(2)}${old.offer!==p.offer?" (offer "+p.offer.toFixed(2)+")":""}`);Object.assign(old,values);}
-  else{apNote("New: "+p.name);const row={id:url+"|"+p.name,name:p.name,category:mine[0].category,supplier:mine[0].supplier,url,...values};saved.push(row);apAlert("New item",row);}
+  else if(!g2Match(p.name,mine[0].category,r.title)){apNote("New: "+p.name+(p.soldOut?" (sold out)":""));const row={id:url+"|"+p.name,name:p.name,category:mine[0].category,supplier:mine[0].supplier,url,...values};saved.push(row);apAlert("New item",row);}
  }
  // Remove only when the agent says which packs it could not read, and this is not one of them.
  if(!Array.isArray(r.skipped))return;
@@ -3953,7 +4067,6 @@ async function apCheck(){
  const failed=pcData().items.filter(i=>ids.includes(i.id)&&i.error).length;
  const done=document.getElementById("pcStatus").textContent==="Finished.";
  out.textContent=!done?document.getElementById("pcStatus").textContent:(apChanges.join(" · ")||"No changes")+(failed?` · ${failed} link(s) could not be checked`:"");
- if(apChanges.length)toast(apChanges.length+" product change(s)");
 }
 setInterval(()=>{const h=pcData().settings.auto;if(h&&!pcBusy&&(pcData().saved||[]).length&&Date.now()-(pcData().settings.lastAuto||0)>=h*3600000)apCheck()},60000);
 function apDelete(button){
@@ -3986,7 +4099,7 @@ function apFill(){
  if(!list){if(d.open)d.close();return}
  const num=(label,v,off)=>`<div><small>${label}</small>${v===null?"<span>—</span>":off?`<span>US$ ${v.toFixed(2)}</span>`:`<span>US$ <span class="ap-num" role="button" tabindex="0" title="Click to copy" data-copy="${v.toFixed(2)}" onclick="apCopy(this)">${v.toFixed(2)}</span></span>`}</div>`;
  document.getElementById("apTitle").textContent=apOpenGroup;
- document.getElementById("apList").innerHTML=list.map(p=>`<div class="ap-variant"><strong>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.unavailable?' <em>Unavailable</em>':""}</strong>
+ document.getElementById("apList").innerHTML=list.map(p=>`<div class="ap-variant"><strong>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.soldOut&&!p.unavailable?' <span class="stock-pill out">Sold out</span>':""}${p.unavailable?' <em>Unavailable</em>':""}</strong>${(g=>g?`<div><span class="stock-pill in">Already in G2Bulk</span> <small>${esc(g.name)} · US$ ${Number(g.supplier).toFixed(2)}</small></div>`:"")(apG2(p))}
   <div class="ap-prices">${num("Normal",p.normal,p.unavailable)}${num("Offer",p.offer,p.unavailable)}${num("Selling",p.selling,p.unavailable)}${num("Selling offer",p.offer<p.normal?pcSell(p.offer):null,p.unavailable)}</div>
   <div class="ap-foot"><small>Checked: ${p.checkedAt?esc(new Date(p.checkedAt).toLocaleString()):"—"}</small><button type="button" data-id="${esc(p.id)}" onclick="apDelete(this)">Remove</button></div></div>`).join("");
 }
@@ -4002,9 +4115,12 @@ document.addEventListener("keydown",e=>{
 function apRender(){
  document.getElementById("apAuto").value=pcData().settings.auto||0;
  const want=document.getElementById("apSupplier").value,groups=apGroups(want);
- const cards=Object.keys(groups).sort().map(g=>{const list=groups[g],live=list.filter(p=>!p.unavailable);
-  return `<div class="ap-card" role="button" tabindex="0" aria-haspopup="dialog" data-group="${esc(g)}" onclick="apOpen(this.dataset.group)"><strong>${esc(list[0].category)}</strong><span>${esc(list[0].supplier)}</span><span>${list.length} variant${list.length>1?"s":""}</span>${list.some(p=>p.preorder&&!p.unavailable)?`<em class="pre-tag">${list.filter(p=>p.preorder&&!p.unavailable).length} pre-order</em>`:""}<b>${live.length?"From US$ "+Math.min(...live.map(p=>pcSell(p.offer))).toFixed(2):"Unavailable"}</b><button type="button" class="ap-del" data-group="${esc(g)}" onclick="apDeleteGroup(event,this.dataset.group)">🗑 Delete</button></div>`}).join("");
+ const cards=Object.keys(groups).sort().map(g=>{const list=groups[g],live=list.filter(p=>!p.unavailable&&!p.soldOut),sold=list.filter(p=>p.soldOut&&!p.unavailable).length;
+  return `<div class="ap-card" role="button" tabindex="0" aria-haspopup="dialog" data-group="${esc(g)}" onclick="apOpen(this.dataset.group)"><strong>${esc(list[0].category)}</strong><span>${esc(list[0].supplier)}</span><span>${list.length} variant${list.length>1?"s":""}</span>${list.some(p=>p.preorder&&!p.unavailable)?`<em class="pre-tag">${list.filter(p=>p.preorder&&!p.unavailable).length} pre-order</em>`:""}<b>${live.length?"From US$ "+Math.min(...live.map(p=>pcSell(p.offer))).toFixed(2):sold?"Sold out":"Unavailable"}</b>${sold?`<span class="stock-pill out">${sold} sold out</span>`:""}${(n=>n?`<span class="stock-pill in">${n} already in G2Bulk</span>`:"")(list.filter(apG2).length)}<button type="button" class="ap-del" data-group="${esc(g)}" onclick="apDeleteGroup(event,this.dataset.group)">🗑 Delete</button></div>`}).join("");
  document.getElementById("apRows").innerHTML=cards?`<div class="ap-grid">${cards}</div>`:'<div class="glass" style="margin-top:17px">No saved products yet. Use Save Products in Price Check.</div>';
+ const dup=(pcData().saved||[]).filter(apG2).length,synced=db.products.some(p=>p.apiSource==="g2bulk");
+ const note=!synced?"G2Bulk products are not synced yet, so duplicates cannot be found. Run Sync Supplier Products first.":dup?`${dup} saved product(s) are already in G2Bulk. <button type="button" onclick="apRemoveG2()">Remove them</button>`:"";
+ if(note)document.getElementById("apRows").insertAdjacentHTML("afterbegin",`<div class="glass" style="margin-top:17px">${note}</div>`);
  apFill();
  const log=pcData().log||[];
  if(log.length)document.getElementById("apRows").innerHTML+=`<details class="glass" style="margin-top:17px"><summary>Change history (${log.length})</summary>${log.map(e=>`<div>${esc(new Date(e.time).toLocaleString())} · ${esc(e.text)}</div>`).join("")}</details>`;
@@ -4024,7 +4140,7 @@ function pcRender(){
  document.getElementById("pcPercent").value=pcData().settings.percent??15;
  document.getElementById("pcMode").value=pcData().settings.mode??1;
  const items=pcData().items,full=items.map(x=>{const r=x.result||{};
-  const rows=(r.items||[]).map(p=>`<tr><td>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}</td><td>US$ ${p.price.toFixed(2)}</td><td>${p.offer<p.price?"US$ "+p.offer.toFixed(2):"—"}</td><td><strong>US$ ${pcSell(p.price).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.price).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button></td><td>${p.offer<p.price?`<strong>US$ ${pcSell(p.offer).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.offer).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button>`:"—"}</td><td>${esc(p.change||"")}</td></tr>`).join("");
+  const rows=(r.items||[]).map(p=>`<tr><td>${esc(p.name)}${p.preorder?' <span class="pre-tag">Pre-order</span>':""}${p.soldOut?' <span class="stock-pill out">Sold out</span>':""}${(g=>g?`<div><span class="stock-pill in">In G2Bulk</span> <small>${esc(g.name)} · US$ ${Number(g.supplier).toFixed(2)}</small></div>`:"")(g2Match(p.name,apCategory(x),r.title))}</td><td>US$ ${p.price.toFixed(2)}</td><td>${p.offer<p.price?"US$ "+p.offer.toFixed(2):"—"}</td><td><strong>US$ ${pcSell(p.price).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.price).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button></td><td>${p.offer<p.price?`<strong>US$ ${pcSell(p.offer).toFixed(2)}</strong> <button type="button" data-copy="${esc(p.name+" - US$ "+pcSell(p.offer).toFixed(2))}" onclick="pcCopy(this)">📋 Copy</button>`:"—"}</td><td>${esc(p.change||"")}</td></tr>`).join("");
   return `<div class="glass" style="margin-top:17px"><strong>${esc(r.title||"Not checked yet")}</strong><div class="muted" style="overflow-wrap:anywhere"><a href="${esc(/^https:\/\//.test(x.url)?x.url:"#")}" target="_blank" rel="noopener">${esc(x.url)}</a></div>
    ${x.error?`<div class="alert">${esc(x.error)}${r.items?" (showing the last result)":""}</div>`:""}<div class="muted">${esc(r.time||"")}</div>
    ${rows?`<div class="tablebox"><table><thead><tr><th>Denomination</th><th>Normal Price</th><th>Offer Price</th><th>Selling Price</th><th>Selling Offer Price</th><th>Change</th></tr></thead><tbody>${rows}</tbody></table></div>`:""}
@@ -4033,7 +4149,7 @@ function pcRender(){
  for(const id of pcPicked)if(!items.some(x=>x.id===id))pcPicked.delete(id);
  const cards=items.map(x=>{const r=x.result||{};
   return `<div class="pc-card"><input type="checkbox" value="${esc(x.id)}" aria-label="Select" ${pcPicked.has(x.id)?"checked":""} onchange="pcPick(this)">
-   <strong>${esc(r.title||x.url.replace(/^https:\/\/(www\.)?/,""))}</strong><small>${x.error?"Check failed":r.items?r.items.length+" items":"Not checked yet"}</small><small>${esc(r.time||"")}</small>
+   <strong>${esc(r.title||x.url.replace(/^https:\/\/(www\.)?/,""))}</strong><small>${x.error?"Check failed":r.items?r.items.length+" items"+(r.items.some(p=>p.soldOut)?" · "+r.items.filter(p=>p.soldOut).length+" sold out":""):"Not checked yet"}</small><small>${esc(r.time||"")}</small>
    <button type="button" data-id="${esc(x.id)}" onclick="pcOpen(this.dataset.id)">View</button></div>`}).join("");
  document.getElementById("pcRows").innerHTML=items.length?`<div class="pc-tools"><strong>Search history (${items.length})</strong>
    <label><input type="checkbox" ${pcPicked.size===items.length?"checked":""} onchange="pcPickAll(this.checked)"> Select all</label>
@@ -4064,11 +4180,14 @@ async function pcMany(ids){
  if(pcBusy||!ids.length)return;
  pcBusy=true;const out=document.getElementById("pcStatus");let n=0;
  const start=Date.now();out.classList.add("busy");
+ const before=new Set(db.alerts.map(a=>a.id));
  const timer=setInterval(()=>{if(n)out.textContent=`Checking ${n}/${ids.length}… ${Math.round((Date.now()-start)/1000)}s`},1000);
  try{for(const id of ids){out.textContent=`Checking ${++n}/${ids.length}…`;await pcRun(id)}out.textContent="Finished."}
  catch(e){out.textContent="Cannot reach the agent. Keep run.bat open. ("+e.message+")"}
  clearInterval(timer);out.classList.remove("busy");
  pcBusy=false;
+ const fresh=db.alerts.filter(a=>a.isAgent&&!before.has(a.id));
+ if(fresh.length)toast("🔔 "+fresh[0].name+" · "+fresh[0].message+(fresh.length>1?` (+${fresh.length-1} more in Alerts)`:""));
 }
 function pcCheckNew(){
  if(pcBusy)return toast("Wait for the check to finish");
@@ -4080,7 +4199,7 @@ function pcCheckNew(){
 const pcCheckAll=()=>pcMany(pcData().items.map(x=>x.id));
 function pcCsv(){
  const q=v=>{let s=String(v??"");if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
- const rows=[["Product","Denomination","Price USD","Offer USD","Checked","Link"],...pcData().items.flatMap(x=>(x.result?.items||[]).map(p=>[x.result.title,p.name,p.price,p.offer,x.result.time,x.url]))];
+ const rows=[["Product","Denomination","Price USD","Offer USD","Stock","Checked","Link"],...pcData().items.flatMap(x=>(x.result?.items||[]).map(p=>[x.result.title,p.name,p.price,p.offer,p.soldOut?"Sold out":"In stock",x.result.time,x.url]))];
  const url=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(q).join(",")).join("\r\n")],{type:"text/csv"}));
  const a=document.createElement("a");a.href=url;a.download="prices-usd.csv";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
